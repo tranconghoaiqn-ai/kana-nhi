@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffe9c7">
+<meta name="description" content="Kana Nhí: bé tập viết hiragana và katakana từng nét trên máy tính bảng, điện thoại và máy tính, có Cú Sensei theo dõi và gợi ý bài học.">
+<title>Kana Nhí · Tập viết tiếng Nhật</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- who is learning -->
+<section id="who" class="screen">
+  <div class="who-box">
+    <div class="logo"><span class="logo-k">か</span> Kana Nhí</div>
+    <p class="lead">Ai đang học hôm nay?</p>
+    <div id="whoList" class="who-list"></div>
+    <form id="addForm" class="add-form" hidden>
+      <input id="nameInput" maxlength="20" placeholder="Tên của bé" autocomplete="off" required>
+      <div id="avPick" class="av-pick"></div>
+      <div class="row"><button type="submit" class="btn primary">Bắt đầu</button><button type="button" id="addCancel" class="btn">Huỷ</button></div>
+    </form>
+    <p class="small muted" id="appVersion"></p>
+  </div>
+</section>
+
+<!-- home: the assistant and the 46 letters -->
+<section id="home" class="screen">
+  <header class="top">
+    <button id="meBtn" class="me"><span id="meAv"></span><span id="meName"></span></button>
+    <div class="top-stats"><span id="meStars">⭐ 0</span><span id="meStreak">🔥 0</span></div>
+    <div class="top-btns"><button id="reportBtn" class="btn small">Hồ sơ học</button><button id="updateBtn" class="btn small" hidden>Cập nhật</button></div>
+  </header>
+  <div class="coach-card" id="coachCard">
+    <div class="owl" aria-hidden="true">🦉</div>
+    <div class="coach-body">
+      <div class="coach-name">Cú Sensei</div>
+      <p id="coachMsg"></p>
+      <div id="planList" class="plan-list"></div>
+      <div class="row"><button id="planGo" class="btn primary">Học theo gợi ý</button><button id="quizGo" class="btn">🎧 Đố chữ</button><button id="coachAsk" class="btn" hidden>Hỏi Cú Sensei</button></div>
+      <p id="coachAi" class="small muted"></p>
+    </div>
+  </div>
+  <nav id="setTabs" class="set-tabs"></nav>
+  <nav id="rowTabs" class="row-tabs"></nav>
+  <div id="grid" class="grid"></div>
+  <footer class="foot small muted">Dữ liệu nét chữ: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · <span id="installNote"></span> <button id="installBtn" class="btn small" hidden>Cài ứng dụng</button></footer>
+</section>
+
+<!-- practice one letter: watch, trace, write alone -->
+<section id="learn" class="screen">
+  <header class="top">
+    <button id="backBtn" class="btn small">← Bảng chữ</button>
+    <div id="planStep" class="plan-step"></div>
+    <div class="top-btns"><button id="prevBtn" class="btn small" aria-label="Chữ trước">‹</button><button id="nextBtn" class="btn small" aria-label="Chữ sau">›</button></div>
+  </header>
+  <div class="learn">
+    <div class="info">
+      <div class="big-ch" id="bigCh"></div>
+      <div class="romaji" id="romaji"></div>
+      <button class="word" id="wordBtn"><span id="wordIcon"></span><span id="wordKana"></span><span id="wordVi" class="muted"></span></button>
+      <div class="row say-row"><button id="sayBtn" class="btn">🔊 Nghe chữ</button><button id="sayWordBtn" class="btn">🔊 Nghe từ</button></div>
+      <ol class="steps" id="steps">
+        <li data-step="watch">1. Xem nét</li>
+        <li data-step="trace">2. Tô theo</li>
+        <li data-step="free">3. Tự viết</li>
+      </ol>
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+    </div>
+    <div class="pad-wrap">
+      <div id="pad" class="pad"></div>
+      <div class="row pad-btns">
+        <button id="replayBtn" class="btn">▶ Xem lại nét</button>
+        <button id="hintBtn" class="btn">💡 Gợi ý</button>
+        <button id="clearBtn" class="btn">↺ Viết lại</button>
+        <button id="stepGo" class="btn primary" hidden>Con tô thử →</button>
+      </div>
+    </div>
+  </div>
+  <div id="done" class="overlay" hidden>
+    <div class="done-box">
+      <div id="doneStars" class="stars"></div>
+      <p id="doneMsg"></p>
+      <div class="row"><button id="againBtn" class="btn">Viết lại</button><button id="doneNext" class="btn primary">Tiếp tục →</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- quiz: hear or see a letter, pick the answer -->
+<section id="quiz" class="screen">
+  <header class="top">
+    <button id="quizBack" class="btn small">← Bảng chữ</button>
+    <div id="quizStep" class="plan-step"></div>
+    <div id="quizDots" class="quiz-dots"></div>
+  </header>
+  <div class="quiz">
+    <p id="quizAsk" class="quiz-ask"></p>
+    <button id="quizPrompt" class="quiz-prompt"></button>
+    <div id="quizOpts" class="quiz-opts"></div>
+    <p id="quizFb" class="feedback" aria-live="polite"></p>
+  </div>
+  <div id="quizDone" class="overlay" hidden>
+    <div class="done-box">
+      <div id="quizStars" class="stars"></div>
+      <p id="quizMsg"></p>
+      <div class="row"><button id="quizAgain" class="btn">Đố tiếp</button><button id="quizHome" class="btn primary">Về bảng chữ</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- learner report for parents, and what the assistant sees -->
+<section id="report" class="screen">
+  <header class="top">
+    <button id="reportBack" class="btn small">← Quay lại</button>
+    <h2 id="reportTitle"></h2>
+    <div class="top-btns"><button id="switchBtn" class="btn small">Đổi bé</button></div>
+  </header>
+  <div class="report">
+    <div class="cards" id="repCards"></div>
+    <h3>Mức độ từng chữ</h3>
+    <div id="repMap"></div>
+    <h3>Chữ cần luyện thêm</h3>
+    <ul id="repWeak" class="rep-list"></ul>
+    <h3>Cú Sensei nhận xét</h3>
+    <ul id="repTips" class="rep-list"></ul>
+    <h3>Dữ liệu cho trợ lý AI</h3>
+    <p class="small muted">Đây là bản tóm tắt hồ sơ mà AI Assistant nhận khi nhúng Kana Nhí, để gợi ý bài theo đúng chỗ bé còn yếu. Không có dữ liệu của bé khác.</p>
+    <div class="row"><button id="copyCtx" class="btn">Sao chép tóm tắt</button><button id="exportBtn" class="btn">Sao lưu hồ sơ</button><label class="btn">Khôi phục<input type="file" id="importFile" accept=".json,application/json" hidden></label></div>
+    <pre id="ctxView" class="ctx"></pre>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/config.js"></script>
+<script src="js/core/kana.js"></script>
+<script src="js/core/strokes-data.js"></script>
+<script src="js/core/stroke.js"></script>
+<script src="js/core/progress.js"></script>
+<script src="js/core/coach.js"></script>
+<script src="js/core/quiz.js"></script>
+<script src="js/game/helpers.js"></script>
+<script src="js/game/storage.js"></script>
+<script src="js/game/voice.js"></script>
+<script src="js/game/pad.js"></script>
+<script src="js/game/assistant.js"></script>
+<script src="js/game/screens.js"></script>
+<script src="js/game/learn.js"></script>
+<script src="js/game/quiz.js"></script>
+<script src="js/game/report.js"></script>
+<script src="js/game/bridge.js"></script>
+<script src="js/game/pwa.js"></script>
+<script src="js/game/start.js"></script>
+</body>
+</html>

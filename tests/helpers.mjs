@@ -1,0 +1,10 @@
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+export const APP = fileURLToPath(new URL("../app/", import.meta.url));
+const require = createRequire(import.meta.url);
+export const KANA = require(APP + "js/core/kana.js");
+export const STROKES = require(APP + "js/core/strokes-data.js");
+export const Stroke = require(APP + "js/core/stroke.js");
+export const Progress = require(APP + "js/core/progress.js");
+export const Coach = require(APP + "js/core/coach.js");
+export const Quiz = require(APP + "js/core/quiz.js");

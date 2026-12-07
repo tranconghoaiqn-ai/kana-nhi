@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Kana Nhí · Tập viết tiếng Nhật",
+  "short_name": "Kana Nhí",
+  "description": "Bé tập viết 46 chữ hiragana từng nét, có Cú Sensei theo dõi và gợi ý bài học.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff6e8",
+  "theme_color": "#ffe9c7",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

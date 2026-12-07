@@ -1,0 +1,15 @@
+{
+  "name": "kana-nhi",
+  "version": "0.2.2",
+  "private": true,
+  "description": "Kana Nhí: bé tập viết 46 chữ hiragana từng nét (PWA), có Cú Sensei theo dõi hồ sơ và gợi ý bài học.",
+  "scripts": {
+    "start": "node tools/serve.mjs 8080",
+    "test": "node --test \"tests/*.test.mjs\" \"tests/e2e/*.test.mjs\"",
+    "test:unit": "node --test \"tests/*.test.mjs\"",
+    "stamp": "node tools/stamp.mjs",
+    "strokes": "node tools/build-strokes.mjs",
+    "icons": "python tools/make-icons.py"
+  },
+  "engines": { "node": ">=20" }
+}
