@@ -48,6 +48,8 @@ function renderGoal() {
   const names = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
   w.days.forEach((d, i) => box.append(el("span", "wd" + (d.done ? " ok" : d.future ? " fut" : ""), names[i])));
   box.append(el("span", "small muted wk-n", w.done + "/" + w.target + " ngày"));
+  const wg = Path.weekGoal(p);
+  $("weekGoal").textContent = "Tuần này: " + wg.fresh + "/" + wg.freshTarget + " chữ mới" + (wg.check ? " · kiểm tra tuần ✓ " + wg.check.right + "/" + wg.check.total : "");
 }
 function renderPath() {
   const p = me(), box = $("pathBox"), all = Path.stations(Path.goalOf(p)); box.textContent = "";

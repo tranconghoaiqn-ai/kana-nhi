@@ -27,7 +27,8 @@
     return shuffle([target].concat(picks.slice(0, n)), rnd);
   }
   /* only: a list of letters to ask about (a session's letters); else every letter met in the set */
-  function make(p, setId, n = 8, rnd = Math.random, only = null) {
+  /* noRead: no "how is it read" questions (children under 6 do not see romaji) */
+  function make(p, setId, n = 8, rnd = Math.random, only = null, { noRead = false } = {}) {
     const chars = only && only.length >= 3 ? only.filter(ch => K.get(ch) && K.get(ch).set === setId) : pool(p, setId);
     const weight = ch => 1 + C.weakness(p.chars[ch]) * 2 + (P.level(p, ch) === "mastered" ? 0 : 1);
     const order = chars.map(ch => ({ ch, w: weight(ch) * (0.5 + rnd()) })).sort((a, b) => b.w - a.w).map(x => x.ch);
@@ -35,7 +36,7 @@
     shuffle(targets, rnd);
     return targets.map((ch, i) => {
       const hasTwin = K.lookalikes(ch).some(o => K.get(o).ro !== K.get(ch).ro);
-      const kind = i % 3 === 2 && hasTwin ? "twin" : i % 2 ? "read" : "listen";
+      const kind = i % 3 === 2 && hasTwin ? "twin" : i % 2 && !noRead ? "read" : "listen";
       return { ch, kind, options: options(ch, kind, setId, rnd), answer: kind === "read" ? K.get(ch).ro : ch };
     });
   }

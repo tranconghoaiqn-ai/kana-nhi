@@ -1,7 +1,7 @@
 // The learning path: goals, stations, today's session and what Cú Sensei says about it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Progress, Path, Quiz, KANA } from "./helpers.mjs";
+import { Progress, Path, Quiz, KANA, Mnemo } from "./helpers.mjs";
 
 const T0 = Date.UTC(2026, 11, 8, 2), DAY = 864e5;
 const kid = (goal = "hira", min = 10) => { const p = Progress.newProfile("Bin", "🐰", T0); p.goal = goal; p.pace = { min, days: 5 }; return p; };
@@ -106,4 +106,79 @@ test("placement marks the letters a child already knows, and the week counts day
 
 test("every station letter exists in the stroke data's letter list", () => {
   for (const st of Path.stations("both")) for (const ch of st.chars) assert.ok(KANA.get(ch), ch);
+});
+
+/* 0.4.0 */
+const MON = new Date(2026, 11, 7, 9).getTime(); /* a Monday, local time */
+test("every one of the 142 letters has a mnemonic; letters with ゛ ゜ get the rule from their base letter", () => {
+  for (const k of KANA.LIST) assert.ok(Mnemo.of(k.ch).length > 10, k.ch);
+  assert.equal(Mnemo.of("が"), "Là chữ か thêm hai chấm nhỏ: đọc nặng hơn, ka thành ga.");
+  assert.match(Mnemo.of("ぴ"), /ひ thêm một vòng tròn nhỏ: hi thành pi/);
+  assert.match(Mnemo.of("シ"), /Khác ツ/);
+});
+test("weekly check: due after 3 sessions this week with 4+ letters written; a very good result adds a new letter per session", () => {
+  const p = kid();
+  ["あ", "い", "う", "え"].forEach((ch, i) => writeWell(p, ch, MON + i * 3600e3));
+  for (let i = 0; i < 2; i++) Path.recordSession(p, { st: "hira:a", letters: ["あ"], stars: [3], now: MON + i * 3600e3 });
+  assert.equal(Path.session(p, MON + 5 * 3600e3).check, undefined, "not before 3 sessions");
+  Path.recordSession(p, { st: "hira:a", letters: ["い"], stars: [3], now: MON + 4 * 3600e3 });
+  const s = Path.session(p, MON + 5 * 3600e3);
+  assert.equal(s.check, true); assert.equal(s.quiz.n, 8); assert.deepEqual(s.quiz.chars.sort(), ["あ", "い", "う", "え"].sort());
+  assert.match(Path.greet(p, MON + 5 * 3600e3), /kiểm tra tuần/);
+  assert.equal(Path.newPer(p), 2);
+  assert.deepEqual(Path.recordCheck(p, 8, 8, MON + 5 * 3600e3), { boost: 1, change: 1 });
+  assert.equal(Path.newPer(p), 3);
+  assert.equal(Path.session(p, MON + 6 * 3600e3).check, undefined, "once a week");
+  assert.equal(Path.weekGoal(p, MON + 6 * 3600e3).check.right, 8);
+  assert.match(Path.notes(p).slice(-1)[0].text, /Kiểm tra tuần: đúng 8\/8.*thêm một chữ mới/);
+  /* next week, a poor check takes the extra letter away again */
+  const NEXT = MON + 7 * DAY;
+  ["お", "か", "き", "く"].forEach((ch, i) => writeWell(p, ch, NEXT + i * 60e3));
+  for (let i = 0; i < 3; i++) Path.recordSession(p, { st: "hira:ka", letters: ["か"], stars: [3], now: NEXT + i * 60e3 });
+  assert.equal(Path.session(p, NEXT + 3600e3).check, true);
+  assert.equal(Path.recordCheck(p, 4, 8, NEXT + 3600e3).change, -1);
+  assert.equal(Path.newPer(p), 2);
+});
+test("Sổ tay của Cú: notes from rules, one per key, at most 20, and the AI gets the last ones", () => {
+  const p = kid();
+  writeWell(p, "あ", MON);
+  for (let i = 0; i < 3; i++) Progress.record(p, { ch: "ぬ", mode: "free", stars: 1, mistakes: [{ stroke: 1, reason: "direction" }], now: MON + i });
+  for (let i = 0; i < 2; i++) Progress.recordQuiz(p, { ch: "ツ", ok: false, picked: "シ", now: MON });
+  Path.recordSession(p, { st: "hira:a", letters: ["あ", "ぬ"], stars: [3, 1], now: MON });
+  const t = Path.notes(p).map(n => n.text).join(" | ");
+  assert.match(t, /Viết chữ あ đúng 3 sao ngay lần đầu/);
+  assert.match(t, /Chữ ぬ: nét 2 hay viết ngược chiều \(3 lần\)/);
+  assert.match(t, /Hay nhầm ツ với シ/);
+  Path.recordSession(p, { st: "hira:a", letters: ["あ", "ぬ"], stars: [3, 1], now: MON + 1 });
+  assert.equal(Path.notes(p).length, 3, "no duplicates");
+  for (let i = 0; i < 30; i++) Path.note(p, "x" + i, "ghi " + i, MON);
+  assert.equal(Path.notes(p).length, 20);
+  const b = Path.brief(p, MON);
+  assert.deepEqual(b.notes, ["ghi 25", "ghi 26", "ghi 27", "ghi 28", "ghi 29"]);
+  assert.ok(JSON.stringify(b).length < 1500, "the brief fits what the hub forwards: " + JSON.stringify(b).length);
+});
+test("Hỏi Cú: four questions, each with an answer from the data at once", () => {
+  const p = kid();
+  writeWell(p, "あ", MON);
+  for (let i = 0; i < 2; i++) Progress.record(p, { ch: "い", mode: "free", stars: 1, now: MON + i });
+  assert.deepEqual(Path.ASK.map(q => q.id), ["today", "weak", "trick", "good"]);
+  assert.match(Path.answer(p, "today", MON), /Hôm nay con luyện/);
+  assert.match(Path.answer(p, "weak", MON), /hay sai い/);
+  assert.match(Path.answer(p, "trick", MON, Mnemo.of), /Mẹo nhớ chữ い: Hai cây kẹo que/);
+  assert.match(Path.answer(p, "good", MON), /viết đẹp 1 chữ, như あ/);
+});
+test("the weekly note for parents: days, new letters, letters written well, and where to help", () => {
+  const p = kid();
+  writeWell(p, "あ", MON); writeWell(p, "い", MON + DAY);
+  for (let i = 0; i < 2; i++) Progress.record(p, { ch: "う", mode: "free", stars: 1, sec: 60, now: MON + i * DAY });
+  const n = Path.parentNote(p, MON + 2 * DAY);
+  assert.match(n, /Tuần này bé học 2\/5 ngày, 2 phút/);
+  assert.match(n, /làm quen 3 chữ mới \(mục tiêu 10\)/);
+  assert.match(n, /3 sao\): あ và い/);
+  assert.match(n, /giúp bé ở う/);
+});
+test("letters marked 'again' come first in the next session", () => {
+  const p = kid();
+  writeWell(p, "あ"); Progress.record(p, { ch: "い", mode: "free", stars: 1, now: T0 }); Progress.charRec(p, "い").again = true;
+  assert.equal(Path.session(p, T0 + 3600e3).practice[0], "い");
 });

@@ -53,12 +53,14 @@
       <div id="planList" class="plan-list"></div>
       <button id="goBtn" class="btn primary go"><span class="go-t">▶ Học tiếp</span><span id="goSub" class="go-sub"></span></button>
       <div class="row coach-more"><button id="quizGo" class="btn">🎧 Đố chữ</button><button id="charsBtn" class="btn">🔤 Bảng chữ</button><button id="coachAsk" class="btn" hidden>💬 Hỏi Cú</button></div>
+      <div id="askChips" class="ask-chips" hidden></div>
       <p id="coachAi" class="coach-ai" aria-live="polite"></p>
     </div>
   </div>
   <div class="goal-bar">
     <div class="goal-t"><span id="goalText"></span><span id="goalProg" class="small muted"></span></div>
     <div id="weekDots" class="week" aria-label="Các ngày học trong tuần"></div>
+    <div id="weekGoal" class="wk-goal muted"></div>
     <button id="goalEdit" class="btn small">Đổi mục tiêu</button>
   </div>
   <div id="pathBox" class="path"></div>
@@ -100,6 +102,7 @@
       <div class="big-ch" id="bigCh"></div>
       <div class="romaji" id="romaji"></div>
       <button class="word" id="wordBtn"><span id="wordIcon"></span><span id="wordKana"></span><span id="wordVi" class="muted"></span></button>
+      <p id="mnemo" class="mnemo" hidden></p>
       <div class="row say-row"><button id="sayBtn" class="btn">🔊 Nghe chữ</button><button id="sayWordBtn" class="btn">🔊 Nghe từ</button></div>
       <ol class="steps" id="steps">
         <li data-step="watch">1. Xem nét</li>
@@ -116,6 +119,13 @@
         <button id="clearBtn" class="btn">↺ Viết lại</button>
         <button id="stepGo" class="btn primary" hidden>Con tô thử →</button>
       </div>
+    </div>
+  </div>
+  <div id="calm" class="overlay" hidden>
+    <div class="done-box calm-box">
+      <div class="breath" aria-hidden="true">🦉</div>
+      <p id="calmMsg">Mình nghỉ một chút nhé. Hít vào thật sâu… thở ra thật chậm…</p>
+      <button id="calmGo" class="btn primary" disabled>Con sẵn sàng rồi!</button>
     </div>
   </div>
   <div id="done" class="overlay" hidden>
@@ -158,6 +168,12 @@
   </header>
   <div class="report">
     <div class="cards" id="repCards"></div>
+    <h3>Nhận xét tuần của Cú</h3>
+    <p id="repWeekNote" class="rep-note"></p>
+    <div class="row"><button id="repAiNote" class="btn" hidden>✨ Cú viết lời nhắn cho bố mẹ (AI)</button></div>
+    <p id="repAiOut" class="ai-more"></p>
+    <h3>Sổ tay của Cú</h3>
+    <ul id="repNotes" class="notes"></ul>
     <h3>Mức độ từng chữ</h3>
     <div id="repMap"></div>
     <h3>Chữ cần luyện thêm</h3>
@@ -181,6 +197,7 @@
 <script src="js/core/coach.js"></script>
 <script src="js/core/quiz.js"></script>
 <script src="js/core/path.js"></script>
+<script src="js/core/mnemo.js"></script>
 <script src="js/game/helpers.js"></script>
 <script src="js/game/storage.js"></script>
 <script src="js/game/voice.js"></script>

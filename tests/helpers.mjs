@@ -9,3 +9,4 @@ export const Progress = require(APP + "js/core/progress.js");
 export const Coach = require(APP + "js/core/coach.js");
 export const Quiz = require(APP + "js/core/quiz.js");
 export const Path = require(APP + "js/core/path.js");
+export const Mnemo = require(APP + "js/core/mnemo.js");

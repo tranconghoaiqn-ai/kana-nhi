@@ -54,7 +54,7 @@
   function plan(p, now = Date.now(), size = 5, setId = focus(p)) {
     const items = [], used = new Set();
     const add = (ch, why, kind) => { if (!used.has(ch) && items.length < size) { used.add(ch); items.push({ ch, why, kind }); } };
-    for (const ch of P.due(p, now).slice(0, 3)) add(ch, "đến lúc ôn lại", "review");
+    for (const ch of P.due(p, now).slice(0, 3)) { const w = weakness(p.chars[ch]) >= 1; add(ch, w ? why(p.chars[ch]) : "đến lúc ôn lại", w ? "weak" : "review"); }
     const weak = ALL.filter(ch => weakness(p.chars[ch]) >= 1 && P.level(p, ch) !== "mastered").sort((a, b) => weakness(p.chars[b]) - weakness(p.chars[a]));
     for (const ch of weak.slice(0, 2)) add(ch, why(p.chars[ch]), "weak");
     const recent = p.log.filter(l => l.mode !== "quiz").slice(-6), avg = recent.length ? recent.reduce((s, l) => s + l.stars, 0) / recent.length : 3;

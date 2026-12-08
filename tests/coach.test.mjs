@@ -22,14 +22,28 @@ test("levels move from new to learning, known and mastered as the child writes a
   Progress.record(p, { ch: "あ", mode: "free", stars: 3, now: T0 + 3 * DAY });
   assert.equal(Progress.level(p, "あ"), "mastered");
 });
-test("review comes due on Leitner days and a bad write sends the letter back to box 0", () => {
+test("FSRS: a first write comes back the next day, good writes space out, a bad write shrinks the stability", () => {
   const p = fresh();
   Progress.record(p, { ch: "い", mode: "free", stars: 3, now: T0 });
-  assert.equal(p.chars["い"].box, 1);
   assert.deepEqual(Progress.due(p, T0 + DAY / 2), []);
   assert.deepEqual(Progress.due(p, T0 + DAY + 1), ["い"]);
-  Progress.record(p, { ch: "い", mode: "free", stars: 1, now: T0 + DAY });
-  assert.equal(p.chars["い"].box, 0);
+  const s1 = p.chars["い"].fs.s;
+  Progress.record(p, { ch: "い", mode: "free", stars: 3, now: T0 + DAY });
+  const c = p.chars["い"], gap = (c.due - (T0 + DAY)) / DAY;
+  assert.ok(c.fs.s > s1 && gap >= 3 && gap <= 30, "good write spaces out: " + gap);
+  assert.ok(Progress.memory(p, "い", T0 + DAY) > 0.99);
+  const before = c.fs.s;
+  Progress.record(p, { ch: "い", mode: "free", stars: 1, now: T0 + 5 * DAY });
+  assert.ok(c.fs.s < before, "a bad write lowers stability");
+  assert.equal((c.due - (T0 + 5 * DAY)) / DAY, Math.max(1, Math.round(c.fs.s)));
+});
+test("a profile from 0.3 with Leitner boxes keeps its reviews", () => {
+  const p = fresh(); const c = Progress.charRec(p, "う");
+  Object.assign(c, { tries: 2, freeBest: 3, freeWins: 2, box: 3, due: T0, last: T0 - 4 * DAY });
+  assert.deepEqual(Progress.due(p, T0 + 1), ["う"]);
+  assert.equal(Progress.level(p, "う"), "mastered");
+  Progress.record(p, { ch: "う", mode: "free", stars: 3, now: T0 });
+  assert.ok(c.fs.s > 4);
 });
 test("the assistant puts due letters first, then the letter written wrong, and names the stroke and the mistake", () => {
   const p = fresh();

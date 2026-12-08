@@ -19,11 +19,11 @@
   }
   const mean = (a, b) => a.reduce((s, p, i) => s + dist(p, b[i]), 0) / a.length;
 
-  /* level: 0 = tracing over the model (kinder), 1 = writing on an empty grid */
+  /* level: 0 = tracing over the model (kinder), 1 = writing on an empty grid; ease > 1 widens every tolerance (young children) */
   const centre = p => [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length];
-  function judge(user, model, level = 0) {
+  function judge(user, model, level = 0, ease = 1) {
     const tl = length(model), ul = length(user);
-    const k = level ? 1.25 : 1;
+    const k = (level ? 1.25 : 1) * ease;
     /* tiny strokes (the two ticks of ゛, the ring of ゜, short dots): where it is matters, not its exact shape; a tap is fine */
     if (tl < 14) {
       if (!user.length) return { ok: false, reason: "short" };
@@ -51,10 +51,10 @@
   }
   /* the verdict for stroke idx of a letter: right, or wrong with a reason. A stroke that is really a later one
      (it matches that one, or matches it clearly better, as with the two ticks of ゛) is "order". */
-  function match(user, models, idx, level = 0) {
-    const res = judge(user, models[idx], level);
+  function match(user, models, idx, level = 0, ease = 1) {
+    const res = judge(user, models[idx], level, ease);
     for (let j = idx + 1; j < models.length; j++) {
-      const o = judge(user, models[j], level);
+      const o = judge(user, models[j], level, ease);
       if (o.ok && (!res.ok || o.d < 0.6 * res.d - 0.5)) return { ok: false, reason: "order", d: o.d };
     }
     return res;

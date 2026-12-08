@@ -22,9 +22,24 @@ const Report = (() => {
     for (const w of r.weak) { const li = el("li"); li.append(el("b", "", w.ch + " "), document.createTextNode(w.note)); weak.append(li); }
     const tips = $("repTips"); tips.textContent = "";
     for (const t of (r.tips.length ? r.tips : ["Cú Sensei cần thêm vài buổi học để nhận xét."])) tips.append(el("li", "", t));
+    $("repWeekNote").textContent = Path.parentNote(p);
+    const notes = $("repNotes"); notes.textContent = "";
+    const ns = Path.notes(p).reverse();
+    if (!ns.length) notes.append(el("li", "muted", "Cú chưa ghi gì. Sau vài buổi học Cú sẽ ghi lại những điều đáng nhớ."));
+    for (const n of ns) { const li = el("li"); li.append(el("span", "small muted", new Date(n.t).toLocaleDateString("vi-VN")), document.createTextNode(n.text)); notes.append(li); }
+    $("repAiNote").hidden = !Assistant.aiOn(); $("repAiOut").textContent = "";
     $("ctxView").textContent = JSON.stringify(Coach.context(p), null, 1);
     show("report");
   }
+  /* the AI version of the weekly note: optional, the rule-based note is already there */
+  $("repAiNote").onclick = async () => {
+    const out = $("repAiOut"); out.textContent = "🦉 Cú đang viết…"; $("repAiNote").disabled = true;
+    try {
+      const t = await Assistant.ask("Viết lời nhắn tuần này gửi bố mẹ (không phải cho bé): 3–4 câu, ấm áp, cụ thể theo dữ liệu, một gợi ý bố mẹ làm cùng bé ở nhà.", 30000, { forParent: true, weekNote: Path.parentNote(me()) });
+      out.textContent = t ? "✨ " + t : "Cú chưa kết nối được AI. Nhận xét ở trên là Cú tự viết từ dữ liệu.";
+    } catch (e) { out.textContent = "Cú chưa kết nối được AI. Nhận xét ở trên là Cú tự viết từ dữ liệu."; }
+    $("repAiNote").disabled = false;
+  };
   $("reportBack").onclick = () => openHome();
   $("switchBtn").onclick = () => openWho();
   $("copyCtx").onclick = async () => { try { await navigator.clipboard.writeText($("ctxView").textContent); toast("Đã sao chép."); } catch (e) { toast("Không sao chép được, hãy chọn chữ và sao chép tay."); } };

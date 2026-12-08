@@ -111,7 +111,7 @@ test("writing alone with no mistake gives 3 stars and makes あ 'known' and due 
   assert.equal(await page.eval("$('doneStars').textContent"), "★★★");
   await snap("6-free-done");
   assert.equal(await page.eval("Progress.level(me(), 'あ')"), "known");
-  assert.equal(await page.eval("me().chars['あ'].box"), 1);
+  assert.equal(await page.eval("Math.round((me().chars['あ'].due - Date.now()) / 864e5)"), 1);
   await page.eval(`$("doneNext").click(); 1`);
   await until("Learn.ch === 'い'");
 });
@@ -123,6 +123,66 @@ test("writing alone: two misses on a stroke bring the hint back", { skip }, asyn
   assert.equal(await page.eval("document.querySelectorAll('#pad .hint .dot').length"), 1);
   assert.equal(await page.eval("document.querySelectorAll('#pad .hint .ghost').length"), 1);
   await snap("7-free-hint");
+});
+
+test("hint level 3: Cú writes the stroke; a 4th wrong stroke in a row brings a breathing break", { skip }, async () => {
+  await draw(await screenPts(0, { dx: 35 }));
+  assert.equal(await page.eval("Learn.pad.state.fails"), 3);
+  assert.match(await page.eval("$('cuText').textContent"), /Cú viết mẫu nét số 1/);
+  await until("document.querySelectorAll('#pad .anim .solo').length === 1", 2000);
+  await snap("24-hint-solo");
+  await draw(await screenPts(0, { dx: 35 }));
+  await until("!$('calm').hidden");
+  assert.equal(await page.eval("$('calmGo').disabled"), true, "the break lasts a few seconds");
+  await snap("25-calm");
+  await until("!$('calmGo').disabled", 6000);
+  await page.eval(`$("calmGo").click(); 1`);
+  assert.equal(await page.eval("$('calm').hidden"), true);
+  assert.ok(await page.eval("Path.notes(me()).some(n => n.k.startsWith('calm:'))"), "Cú writes it in the notebook");
+});
+
+test("in a session, 1★ twice sends a letter back to tracing and to the next session; 2★ writes once more", { skip }, async () => {
+  await page.eval(`(() => { window.__was = DATA.cur; const t = Progress.newProfile("Tạm", "🐸"); Object.assign(t, { onboarded: true, goal: "hira", age: 8 });
+    DATA.profiles.push(t); DATA.cur = t.id; window.__fin = 0; Learn.start(["き", "く"], 0, false, { session: true, onFinish: () => { window.__fin = 1; } }); Learn.open("free"); return 1; })()`);
+  const sim = (i, dx = 0) => page.eval(`(() => { Learn.pad.simulate(STROKES[Learn.ch].pts[${i}].map(([x, y]) => [x + ${dx}, y])); return 1; })()`);
+  const writeWith = async misses => {
+    for (let m = 0; m < misses; m++) { await sim(await page.eval("Learn.pad.state.idx"), 35); if (m === 1) await sim(await page.eval("Learn.pad.state.idx")); }
+    while (await page.eval("Learn.pad.state.idx < STROKES[Learn.ch].d.length")) await sim(await page.eval("Learn.pad.state.idx"));
+    await until("!$('done').hidden");
+  };
+  await writeWith(3);
+  assert.equal(await page.eval("$('doneStars').textContent"), "★☆☆");
+  assert.match(await page.eval("$('doneNext').textContent"), /Viết lại/);
+  await page.eval(`$("doneNext").click(); 1`); await until("Learn.step === 'free' && $('done').hidden");
+  await writeWith(3);
+  assert.match(await page.eval("$('doneNext').textContent"), /Tô lại/);
+  assert.equal(await page.eval("me().chars['き'].again"), true);
+  await page.eval(`$("doneNext").click(); 1`); await until("Learn.step === 'trace' && $('done').hidden");
+  await writeWith(0);
+  assert.match(await page.eval("$('doneMsg').textContent"), /Buổi sau/);
+  await page.eval(`$("doneNext").click(); 1`); await until("Learn.ch === 'く'");
+  await page.eval(`Learn.open("free"); 1`);
+  await writeWith(1);
+  assert.equal(await page.eval("$('doneStars').textContent"), "★★☆");
+  assert.match(await page.eval("$('doneNext').textContent"), /Viết thêm lần nữa/);
+  await page.eval(`$("doneNext").click(); 1`); await until("Learn.step === 'free' && $('done').hidden");
+  await writeWith(0);
+  await page.eval(`$("doneNext").click(); 1`);
+  await until("window.__fin === 1");
+  assert.ok(await page.eval("Path.session(me()).practice.includes('き')"), "き comes first next time");
+  await page.eval(`(() => { DATA.profiles = DATA.profiles.filter(x => x.id !== DATA.cur); DATA.cur = window.__was; save(); Learn.start(["あ"], 0); return 1; })()`);
+});
+
+test("a child under 6: no romaji, kinder stroke check, no 'how is it read' questions, and a mnemonic for a new letter", { skip }, async () => {
+  await page.eval(`(() => { me().age = 4; Learn.start(["ぬ"], 0, false, { session: true, fresh: ["ぬ"] }); return 1; })()`);
+  assert.equal(await page.eval("$('romaji').hidden"), true);
+  assert.equal(await page.eval("Learn.pad.state.ease"), 1.2);
+  assert.match(await page.eval("$('cuText').textContent"), /Mẹo nhớ: Sợi mì cuộn tròn/);
+  assert.equal(await page.eval("$('mnemo').hidden"), false);
+  await snap("26-mnemo");
+  await page.eval(`QuizScreen.start("hira"); 1`);
+  assert.equal(await page.eval("Quiz.make(me(), 'hira', 8, Math.random, null, { noRead: true }).some(q => q.kind === 'read')"), false);
+  await page.eval(`(() => { me().age = 8; save(); Learn.start(["あ"], 0); return 1; })()`);
 });
 
 test("a finger touch is ignored right after the pen (palm on the screen)", { skip }, async () => {
@@ -281,6 +341,36 @@ test("a review station is a quiz of 8: 7 right passes it, the badge shows and th
   assert.equal(await page.eval("document.querySelector('#pathBox [data-st=\"hira:sa\"]').classList.contains('current')"), true);
 });
 
+test("weekly check: after 3 sessions in a week the next one is an 8-question check; a very good one adds a new letter per session", { skip }, async () => {
+  await page.eval(`openHome(); 1`);
+  await until("on('home')");
+  assert.match(await page.eval("$('goSub').textContent"), /Kiểm tra tuần/);
+  assert.match(await page.eval("$('coachMsg').textContent"), /kiểm tra tuần/);
+  await page.eval(`$("goBtn").click(); 1`);
+  await until("on('quiz') && QuizScreen.q");
+  assert.match(await page.eval("$('quizStep').textContent"), /Kiểm tra tuần · câu 1\/8/);
+  for (let n = 0; n < 8; n++) {
+    await until("on('quiz') && QuizScreen.index === " + n);
+    await page.eval(`(() => { const q = QuizScreen.q; [...document.querySelectorAll('#quizOpts .qopt')].find(o => o.dataset.v === q.answer).click(); return 1; })()`);
+    await sleep(950);
+  }
+  await until("on('summary')");
+  assert.match(await page.eval("$('sumLetters').textContent"), /Kiểm tra tuần: đúng 8\/8/);
+  assert.match(await page.eval("$('sumSay').textContent"), /thêm một chữ mới/);
+  assert.equal(await page.eval("Path.newPer(me())"), 3);
+  assert.equal(await page.eval("$('sumBadge').hidden"), true);
+  await snap("27-check-summary");
+  await page.eval(`$("sumHome").click(); 1`);
+  await until("on('home')");
+  assert.match(await page.eval("$('weekGoal').textContent"), /kiểm tra tuần ✓ 8\/8/);
+  assert.equal(await page.eval("Path.session(me()).fresh.length"), 3);
+  await page.eval(`Report.open(); 1`);
+  assert.match(await page.eval("$('repWeekNote').textContent"), /Tuần này bé học \d\/5 ngày.*Kiểm tra tuần: đúng 8\/8/);
+  assert.ok(await page.eval("$('repNotes').querySelectorAll('li').length >= 2"));
+  await snap("28-report-notes");
+  await page.eval(`openHome(); 1`);
+});
+
 test("Cú never makes the child wait for the AI: the built-in answer shows at once, the AI's follows", { skip }, async () => {
   await page.eval(`(() => { AI.endpoint = "/fake-ai"; window.__realFetch = window.fetch;
     window.fetch = (u, o) => u === "/fake-ai" ? new Promise(r => setTimeout(() => { const q = JSON.parse(o.body); window.__aiCtx = q.context;
@@ -293,6 +383,8 @@ test("Cú never makes the child wait for the AI: the built-in answer shows at on
   assert.equal(ctx.station, "さ行"); assert.ok(!JSON.stringify(ctx).includes("Na"), "no name to the AI");
   const t0 = Date.now();
   await page.eval(`$("coachAsk").click(); 1`);
+  assert.equal(await page.eval("$('askChips').querySelectorAll('.chip').length"), 4, "four questions to tap");
+  await page.eval(`$("askChips").querySelector('[data-q="today"]').click(); 1`);
   const first = await page.eval("$('coachAi').textContent");
   assert.ok(Date.now() - t0 < 500);
   assert.match(first, /Hôm nay con luyện さ/); assert.match(first, /đang nghĩ thêm/);

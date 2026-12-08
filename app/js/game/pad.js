@@ -15,10 +15,10 @@ function createPad(host, { onStroke, onDone }) {
   const modelG = svgEl("g", { class: "model" }, svg), animG = svgEl("g", { class: "anim" }, svg), inkG = svgEl("g", { class: "ink" }, svg),
     failG = svgEl("g", { class: "fail" }, svg), hintG = svgEl("g", { class: "hint" }, svg);
   const live = svgEl("path", { class: "live", d: "" }, svg);
-  const S = { ch: "", strokes: null, mode: "watch", idx: 0, mistakes: [], fails: 0, hint: false, t0: 0, anim: 0, guides: true };
+  const S = { ch: "", strokes: null, mode: "watch", idx: 0, mistakes: [], fails: 0, hint: false, t0: 0, anim: 0, guides: true, ease: 1, focus: -1 };
 
   function load(ch, mode) {
-    S.ch = ch; S.strokes = STROKES[ch]; S.mode = mode; S.idx = 0; S.mistakes = []; S.fails = 0; S.hint = false; S.t0 = Date.now(); S.anim++;
+    S.ch = ch; S.strokes = STROKES[ch]; S.mode = mode; S.idx = 0; S.mistakes = []; S.fails = 0; S.hint = false; S.focus = -1; S.t0 = Date.now(); S.anim++;
     [modelG, animG, inkG, failG, hintG].forEach(g => { g.textContent = ""; }); live.setAttribute("d", "");
     S.strokes.d.forEach((d, i) => svgEl("path", { d, "data-i": i }, modelG));
     modelG.style.opacity = mode === "free" ? 0 : 1;
@@ -30,6 +30,7 @@ function createPad(host, { onStroke, onDone }) {
     const show = S.mode === "trace" || (S.mode === "free" && (S.hint || S.fails >= 2));
     if (!show || !S.strokes || S.idx >= S.strokes.d.length) return;
     if (S.mode === "free") svgEl("path", { d: S.strokes.d[S.idx], class: "ghost" }, hintG);
+    else if (S.focus === S.idx) svgEl("path", { d: S.strokes.d[S.idx], class: "focus" }, hintG);
     const p = S.strokes.pts[S.idx], a = p[0], b = p[Math.min(5, p.length - 1)];
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
     const g = svgEl("g", { transform: `translate(${a[0]} ${a[1]})` }, hintG);
@@ -55,6 +56,28 @@ function createPad(host, { onStroke, onDone }) {
       requestAnimationFrame(frame);
     });
   }
+
+  /* Cú writes one stroke slowly (hint level 3), then the child writes it: the strokes already done stay */
+  function playStroke(idx = S.idx, speed = 0.7) {
+    if (!S.strokes || idx >= S.strokes.d.length) return Promise.resolve(false);
+    const token = ++S.anim; animG.textContent = "";
+    const p = svgEl("path", { d: S.strokes.d[idx], class: "solo" }, animG), L = p.getTotalLength();
+    p.style.strokeDasharray = L + " " + L; p.style.strokeDashoffset = L;
+    return new Promise(done => {
+      let t0 = 0;
+      function frame(t) {
+        if (token !== S.anim) return done(false);
+        if (!t0) t0 = t;
+        const k = Math.max(0, Math.min(1, (t - t0) / ((350 + L * 9) / speed))); p.style.strokeDashoffset = L * (1 - k);
+        if (k < 1) return requestAnimationFrame(frame);
+        setTimeout(() => { if (token === S.anim) animG.textContent = ""; done(true); }, 600);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  /* hint level 2 while tracing: the stroke to write lights up */
+  function focus(idx = S.idx) { S.focus = idx; drawHint(); }
+  function setEase(v) { S.ease = v > 0 ? v : 1; }
 
   /* --- input --- */
   let pts = null, pid = null, lastPen = 0, width = 5.5;
@@ -85,10 +108,10 @@ function createPad(host, { onStroke, onDone }) {
 
   function finish(user) {
     const level = S.mode === "free" ? 1 : 0, model = S.strokes.pts;
-    const res = Stroke.match(user, model, S.idx, level);
+    const res = Stroke.match(user, model, S.idx, level, S.ease);
     if (res.ok) {
       svgEl("path", { d: S.strokes.d[S.idx], class: "done-stroke" }, inkG);
-      S.idx++; S.fails = 0; S.hint = false; drawHint();
+      S.idx++; S.fails = 0; S.hint = false; S.focus = -1; drawHint();
       onStroke && onStroke({ ...res, idx: S.idx - 1, left: S.strokes.d.length - S.idx });
       if (S.idx >= S.strokes.d.length) setTimeout(() => onDone && onDone({ ch: S.ch, mode: S.mode, mistakes: S.mistakes.slice(), strokes: S.strokes.d.length, sec: (Date.now() - S.t0) / 1000 }), 450);
     } else {
@@ -105,5 +128,5 @@ function createPad(host, { onStroke, onDone }) {
   function setGuides(v) { S.guides = v; grid.style.display = v ? "" : "none"; }
   /* for tests and the AI host: draw a stroke from model points, as if a child had written it */
   function simulate(points) { finish(points); }
-  return { load, animate, clear, showHint, setGuides, simulate, state: S, svg };
+  return { load, animate, playStroke, focus, setEase, clear, showHint, setGuides, simulate, state: S, svg };
 }

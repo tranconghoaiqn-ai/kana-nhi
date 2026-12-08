@@ -3,6 +3,16 @@
 Web app cài được (PWA) để bé tập viết hiragana và katakana từng nét trên máy tính bảng (S Pen hoặc ngón tay), điện thoại và máy tính.
 Không cần build, không có thư viện npm. Chạy offline sau lần mở đầu.
 
+## 0.4.0: Cú dạy kỹ hơn, theo dõi cả tuần
+
+- Mẹo nhớ cho cả 142 chữ (`app/js/core/mnemo.js`, bản nháp để gia đình sửa); Cú đọc mẹo khi gặp chữ mới, chữ có ゛ ゜ dùng quy tắc từ chữ gốc.
+- Gợi ý 3 mức cho từng nét: Cú nói lỗi, rồi sáng chấm, mũi tên và nét cần viết, rồi Cú viết mẫu chậm nét đó. Sai 4 nét liền thì Cú cho nghỉ thở một chút.
+- Trong buổi học: 3★ đi tiếp; 2★ lần đầu viết thêm một lần; 1★ viết lại, 1★ lần hai thì quay về tô và chữ đó được ôn đầu buổi sau.
+- Bé dưới 6 tuổi: ẩn romaji, chấm nét dễ hơn một chút, đố chữ không có câu "đọc là gì".
+- Lịch ôn FSRS-5 thay hộp Leitner (hồ sơ cũ tự chuyển). Mục tiêu tuần, kiểm tra tuần 8 câu sau 3 buổi; làm rất tốt thì thêm một chữ mới mỗi buổi, làm kém thì bớt.
+- Sổ tay của Cú (tối đa 20 ghi chú theo quy tắc), nhận xét tuần cho bố mẹ trong Hồ sơ học, nút nhờ AI viết lời nhắn (nếu có AI).
+- "Hỏi Cú" có 4 câu hỏi bấm sẵn, trả lời ngay bằng dữ liệu, AI nói thêm sau. Hàm cu-sensei có thêm chế độ Kana (prompt.ts), cần deploy lại.
+
 ## 0.3.0: Cú Sensei dẫn bé học
 
 - **Lần đầu vào, gặp Cú Sensei** (`js/game/onboard.js`): Cú chào và giải thích hiragana/katakana, hỏi tuổi, mục tiêu (Làm quen hiragana, Đọc và viết hiragana, Cả hiragana và katakana), bé đã biết chữ nào chưa (đố nhanh 10 câu, dừng khi sai 3 câu liền), nhịp học (5/10/15 phút, 3/5/7 ngày một tuần), rồi nói mất khoảng bao nhiêu tuần và mở buổi học đầu tiên. Bé đã học ở bản cũ cũng gặp Cú một lần, tiến độ giữ nguyên.

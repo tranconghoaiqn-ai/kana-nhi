@@ -32,10 +32,10 @@ const Bridge = (() => {
   /* the shared summary every game in Nhà Học Nhí sends */
   function summaryOf(p, now = Date.now()) {
     const all = KANA.LIST.map(k => k.ch), c = Progress.counts(p, all), done = c.known + c.mastered, s = Path.session(p, now), st = s.station;
-    const next = st ? (st.kind === "review" ? st.name : "Trạm " + st.name) + (s.fresh.length ? ": chữ mới " + s.fresh.join(" ") : s.letters.length ? ": tập " + s.letters.slice(0, 3).join(" ") : "") : "";
+    const next = s.check ? "Kiểm tra tuần (8 câu)" : st ? (st.kind === "review" ? st.name : "Trạm " + st.name) + (s.fresh.length ? ": chữ mới " + s.fresh.join(" ") : s.letters.length ? ": tập " + s.letters.slice(0, 3).join(" ") : "") : "";
     return { childId: p.childId, name: p.name, minutesToday: Progress.minutes(p, now), minutesWeek: Progress.minutes(p, now, 7), streak: Progress.streak(p, now), done, total: all.length,
       label: "Thuộc " + done + "/" + all.length + " chữ", next, weak: Coach.report(p, now).weak.map(w => w.ch),
-      goal: p.onboarded ? Path.GOALS[Path.goalOf(p)].name : "" };
+      goal: p.onboarded ? Path.GOALS[Path.goalOf(p)].name : "", weekNote: p.onboarded ? Path.parentNote(p, now) : "" };
   }
   const norm = s => String(s || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
   /* the profile for a hub child: already linked, or an old one with the same name, or a new one */

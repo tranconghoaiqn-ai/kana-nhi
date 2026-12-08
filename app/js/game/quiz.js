@@ -6,7 +6,7 @@ const QuizScreen = (() => {
   const ASK = { listen: "Nghe và chọn đúng chữ", read: "Chữ này đọc là gì?", twin: "Cẩn thận chữ giống nhau! Nghe và chọn đúng chữ" };
   let qs = [], i = 0, right = 0, setId = "hira", t0 = 0, busy = false, opts = {};
   function start(id, o = {}) {
-    setId = id; opts = o || {}; qs = Quiz.make(me(), id, opts.n || 8, Math.random, opts.chars); i = 0; right = 0; $("quizDone").hidden = true; show("quiz"); ask();
+    setId = id; opts = o || {}; qs = Quiz.make(me(), id, opts.n || 8, Math.random, opts.chars, { noRead: !!(me().age && me().age < 6) }); i = 0; right = 0; $("quizDone").hidden = true; show("quiz"); ask();
   }
   function dots() {
     const box = $("quizDots"); box.textContent = "";
@@ -14,7 +14,7 @@ const QuizScreen = (() => {
   }
   function ask() {
     const q = qs[i], k = KANA.get(q.ch); busy = false; t0 = Date.now();
-    $("quizStep").textContent = (opts.review ? "Trạm ôn" : KANA.set(setId).name) + " · câu " + (i + 1) + "/" + qs.length;
+    $("quizStep").textContent = (opts.check ? "Kiểm tra tuần" : opts.review ? "Trạm ôn" : KANA.set(setId).name) + " · câu " + (i + 1) + "/" + qs.length;
     $("quizAsk").textContent = ASK[q.kind]; $("quizFb").textContent = ""; $("quizFb").className = "feedback";
     const pr = $("quizPrompt"); pr.className = "quiz-prompt " + q.kind;
     pr.textContent = q.kind === "read" ? q.ch : "🔊";
