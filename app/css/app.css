@@ -1,23 +1,10 @@
-/* Kana Nhí: warm paper colours, big touch targets, the writing pad as large as the screen allows. */
+/* Kana Nhí: warm paper colours, big touch targets, the writing pad as large as the screen allows.
+   Loads after css/ui-kit.css (the Nhà Học Nhí design system: tokens, .btn, .pill, .toast, motion); this file adds Kana's own screens. */
 :root {
-  --paper: #fff6e8; --paper2: #ffe9c7; --card: #fffdf8; --ink: #2b2f4a; --muted: #7a7466; --line: #ecd9bb;
-  --blue: #2f48aa; --blue2: #e3e9ff; --red: #e84855; --green: #2f9e62; --gold: #f0a500;
   --jp: "Hiragino Maru Gothic ProN", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", "IPAGothic", sans-serif;
-  --ui: "Baloo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--paper); color: var(--ink); font: 500 17px/1.4 var(--ui); -webkit-tap-highlight-color: transparent; }
-button { font: inherit; color: inherit; }
 a { color: var(--blue); }
-.screen { display: none; min-height: 100dvh; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 16px max(14px, env(safe-area-inset-left)); }
-.screen.on { display: block; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.small { font-size: 14px; } .muted { color: var(--muted); }
-.btn { border: 2px solid var(--line); background: var(--card); border-radius: 14px; padding: 9px 16px; min-height: 46px; cursor: pointer; font-weight: 600; }
-.btn.small { min-height: 38px; padding: 4px 12px; font-size: 15px; }
-.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-.btn:disabled { opacity: .5; }
-.btn:active { transform: translateY(1px); }
+.screen { display: none; min-height: 100dvh; padding: max(var(--s4), env(safe-area-inset-top)) max(var(--s5), env(safe-area-inset-right)) var(--s5) max(var(--s5), env(safe-area-inset-left)); }
 
 /* who */
 .who-box { max-width: 640px; margin: 6vh auto 0; text-align: center; }
@@ -241,3 +228,34 @@ a { color: var(--blue); }
 .ask-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
 .ask-chips .chip { border: 1px solid #cfd8ff; background: #f3f6ff; border-radius: 999px; padding: .4rem .8rem; font: inherit; cursor: pointer; }
 .rep-note { line-height: 1.5; }
+
+/* Nhà Học Nhí design system on Kana's own tiles (same recipe as the hub: solid toy edge, press sinks 2px) */
+.card { margin: 0; text-align: center; border-width: 2px; border-radius: var(--r-lg); box-shadow: var(--edge); }
+.card, .who-card, .stn, .ob-choice, .plan-chip, .word, .steps li, .tab, .av-btn, .quiz-prompt, .st, .chip {
+  transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press) var(--ease-out), background-color var(--t-ui) ease, border-color var(--t-ui) ease;
+}
+.card:active, .stn:active, .ob-choice:active, .plan-chip:active, .word:active, .quiz-prompt:active { transform: translateY(2px) scale(.98); box-shadow: var(--edge-press); }
+.who-card { width: 168px; border-width: 2px; border-radius: var(--r-xl); padding: var(--s5) var(--s3) var(--s4); box-shadow: 0 5px 0 var(--line-strong), var(--lift); animation: ui-pop var(--t-overlay) var(--ease-out) backwards; }
+.who-card .av { width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center; background: var(--paper2); line-height: 1; margin-bottom: var(--s2); }
+.who-card .nm { font-weight: 800; }
+.who-card:active { transform: translateY(3px) scale(.98); box-shadow: 0 2px 0 var(--line-strong); }
+.who-card.add { box-shadow: none; background: transparent; }
+.stn, .ob-choice { border-width: 2px; box-shadow: var(--edge); }
+.plan-chip, .word, .rcard, .sum-ch { box-shadow: var(--edge); }
+.tab, .steps li { min-height: 40px; }
+.tab:active, .steps li:active { transform: scale(.97); }
+.coach-card, .goal-bar, .ob-say { border-width: 2px; border-radius: var(--r-xl); box-shadow: var(--lift); }
+.coach-card, .goal-bar { border-radius: var(--r-lg); }
+.add-form input { min-height: var(--tap); }
+.add-form input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 4px var(--focus); }
+.overlay:not([hidden]) { animation: ui-fade var(--t-ui) ease-out backwards; }
+.overlay:not([hidden]) > * { animation: ui-pop var(--t-overlay) var(--ease-out) backwards; box-shadow: var(--lift-hi); }
+.done-box, .quiz-prompt { border-width: 2px; }
+.ask-chips .chip { min-height: 40px; border-width: 2px; }
+.ask-chips .chip:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .who-card:hover:not(:active), .stn:hover:not(:active), .card:hover:not(:active) { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card:active, .stn:active, .ob-choice:active, .plan-chip:active, .word:active, .quiz-prompt:active, .who-card:active { transform: none; }
+}

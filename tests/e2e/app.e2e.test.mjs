@@ -19,7 +19,7 @@ async function until(expr, ms = 8000) {
   while (Date.now() - t < ms) { if (await page.eval(expr)) return true; await sleep(80); }
   throw new Error("timed out waiting for: " + expr);
 }
-async function snap(name) { mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
+async function snap(name) { await sleep(450); /* let enter animations settle */ mkdirSync(OUT, { recursive: true }); writeFileSync(OUT + name + ".png", await page.shot()); }
 /* screen positions of a model stroke (optionally reversed or moved), from the pad's own transform */
 async function screenPts(i, { reverse = false, dx = 0 } = {}) {
   return page.eval(`(() => { const s = Learn.pad.svg, m = s.getScreenCTM(); let p = STROKES[Learn.ch].pts[${i}].slice(); if (${reverse}) p.reverse();

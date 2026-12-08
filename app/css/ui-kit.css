@@ -1,0 +1,83 @@
+/* Nhà Học Nhí UI kit: the one design system shared by the hub and every game inside it.
+   Tokens first (colour roles, type, 4-point space, radius, depth, motion), then the primitives
+   every screen uses (.btn, .pill, .card, .overlay, .toast, .row). Each app's own CSS loads after this
+   and only adds what is special to it. Kana Nhí keeps an identical copy at app/css/ui-kit.css: change both together.
+   Principles (Emil Kowalski's design-engineering notes, Impeccable, Taste): one system of tokens; press
+   feedback on every pressable; animate only transform and opacity; strong ease-out, under 300 ms
+   (overlays 320 ms); never from scale(0); hover only on mouse devices; respect reduced motion.
+   Keyframes are named ui-* so an app's own keyframes (fade, pop...) never clash with these. */
+:root {
+  /* colour roles */
+  --paper: #fff6e8; --paper2: #ffe9c7; --sunk: #fbeed8;
+  --card: #fffdf8; --line: #ecd9bb; --line-strong: #dfc49a;
+  --ink: #2b2f4a; --muted: #6b6457;
+  --blue: #2f48aa; --blue-ink: #22378c; --blue2: #e3e9ff;
+  --red: #d63c4a; --green: #2a9159; --gold: #e09a00;
+  --focus: rgba(47, 72, 170, .35);
+  /* type */
+  --ui: "Baloo 2", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 13px; --fs-sm: 15px; --fs-md: 17px; --fs-lg: 20px; --fs-xl: 26px; --fs-2xl: 40px;
+  /* space (4-point) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  /* shape */
+  --r-sm: 12px; --r-md: 16px; --r-lg: 22px; --r-xl: 28px; --r-pill: 999px;
+  --tap: 48px;
+  /* depth: a solid "toy" edge under pressables, a soft shadow under surfaces */
+  --edge: 0 3px 0 var(--line-strong);
+  --edge-press: 0 1px 0 var(--line-strong);
+  --lift: 0 1px 2px rgba(90, 60, 20, .06), 0 8px 20px -10px rgba(90, 60, 20, .22);
+  --lift-hi: 0 2px 4px rgba(90, 60, 20, .08), 0 16px 32px -14px rgba(90, 60, 20, .3);
+  /* motion */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --t-press: 140ms; --t-ui: 220ms; --t-overlay: 320ms;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 500 var(--fs-md)/1.45 var(--ui); -webkit-tap-highlight-color: transparent; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+h2, h3 { letter-spacing: -.01em; line-height: 1.2; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.screen.on { display: block; animation: ui-fade var(--t-ui) var(--ease-out) backwards; }
+@keyframes ui-fade { from { opacity: 0; } }
+@keyframes ui-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } }
+.row { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.row.center { justify-content: center; margin-top: var(--s5); }
+.stack { display: flex; flex-direction: column; gap: var(--s3); }
+.small { font-size: var(--fs-sm); } .muted { color: var(--muted); } .err { color: var(--red); margin: 0; font-weight: 600; }
+
+/* pressables: one recipe for every button-like thing */
+.btn, .key, .chip, .tabs button, .lv, .lesson {
+  transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press) var(--ease-out), background-color var(--t-ui) ease, border-color var(--t-ui) ease;
+}
+.btn { border: 2px solid var(--line); background: var(--card); border-radius: var(--r-md); padding: var(--s2) var(--s4); min-height: var(--tap); cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); box-shadow: var(--edge); }
+.btn.small { min-height: 40px; padding: var(--s1) var(--s3); font-size: var(--fs-sm); border-radius: var(--r-sm); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--blue-ink); }
+.btn.danger { color: var(--red); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:not(:disabled):active { transform: translateY(2px) scale(.98); box-shadow: var(--edge-press); }
+.btn.primary:not(:disabled):active { box-shadow: 0 1px 0 var(--blue-ink); }
+.link { border: 0; background: none; color: var(--blue); font-weight: 700; cursor: pointer; padding: 0; }
+.card { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); padding: var(--s4) var(--s5); margin: var(--s3) 0; text-align: left; box-shadow: var(--lift); }
+.card h3 { margin: 0 0 var(--s2); font-size: var(--fs-lg); }
+.pill { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-pill); padding: var(--s1) var(--s3); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* overlays: backdrop fades, card rises from just below (never from nothing) */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(43,47,74,.5); z-index: 20; place-items: center; padding: var(--s4); }
+.overlay.on { display: grid; animation: ui-fade var(--t-ui) ease-out backwards; }
+.overlay.on > .card { animation: ui-pop var(--t-overlay) var(--ease-out) backwards; box-shadow: var(--lift-hi); }
+.toast { position: fixed; left: 50%; bottom: var(--s5); transform: translateX(-50%); background: var(--ink); color: #fff; padding: var(--s3) var(--s5); border-radius: var(--r-md); z-index: 30; max-width: 90vw; text-align: center; font-weight: 600; box-shadow: var(--lift-hi); animation: ui-toast-in 400ms var(--ease-out) backwards; }
+@keyframes ui-toast-in { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes ui-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+
+/* mouse and trackpad only: hover hints (touch screens would get stuck hovers) */
+@media (hover: hover) and (pointer: fine) {
+  .btn:not(:disabled):hover { border-color: var(--line-strong); }
+  .btn.primary:not(:disabled):hover { background: var(--blue-ink); }
+  .tabs button:not(.on):hover { color: var(--ink); }
+}
+/* calm mode: keep meaning, drop movement */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+  .btn:active, .key:active, .chip:active, .tabs button:active, .lv:active, .lesson:active { transform: none !important; }
+}

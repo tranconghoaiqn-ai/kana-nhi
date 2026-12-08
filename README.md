@@ -3,6 +3,11 @@
 Web app cài được (PWA) để bé tập viết hiragana và katakana từng nét trên máy tính bảng (S Pen hoặc ngón tay), điện thoại và máy tính.
 Không cần build, không có thư viện npm. Chạy offline sau lần mở đầu.
 
+## 0.4.1: cùng bộ giao diện với Nhà Học Nhí
+
+- Nạp `app/css/ui-kit.css` (bản sao y hệt của Nhà Học Nhí: token màu, cỡ chữ, khoảng cách, bo góc, nút, thông báo, chuyển động) trước `app.css`. Sửa token thì sửa cả hai repo.
+- Thẻ chữ, trạm lộ trình, lựa chọn, thẻ bé: viền đáy "đồ chơi", ấn lún xuống; hộp thoại hiện ra nhẹ nhàng; tôn trọng "giảm chuyển động". Không đổi chức năng.
+
 ## 0.4.0: Cú dạy kỹ hơn, theo dõi cả tuần
 
 - Mẹo nhớ cho cả 142 chữ (`app/js/core/mnemo.js`, bản nháp để gia đình sửa); Cú đọc mẹo khi gặp chữ mới, chữ có ゛ ゜ dùng quy tắc từ chữ gốc.
