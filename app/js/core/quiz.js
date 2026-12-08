@@ -26,8 +26,9 @@
     const n = kind === "twin" ? Math.min(3, Math.max(1, look.length)) : 3;
     return shuffle([target].concat(picks.slice(0, n)), rnd);
   }
-  function make(p, setId, n = 8, rnd = Math.random) {
-    const chars = pool(p, setId);
+  /* only: a list of letters to ask about (a session's letters); else every letter met in the set */
+  function make(p, setId, n = 8, rnd = Math.random, only = null) {
+    const chars = only && only.length >= 3 ? only.filter(ch => K.get(ch) && K.get(ch).set === setId) : pool(p, setId);
     const weight = ch => 1 + C.weakness(p.chars[ch]) * 2 + (P.level(p, ch) === "mastered" ? 0 : 1);
     const order = chars.map(ch => ({ ch, w: weight(ch) * (0.5 + rnd()) })).sort((a, b) => b.w - a.w).map(x => x.ch);
     const targets = []; while (targets.length < n) targets.push(order[targets.length % order.length]);

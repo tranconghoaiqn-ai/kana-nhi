@@ -3,6 +3,15 @@
 Web app cài được (PWA) để bé tập viết hiragana và katakana từng nét trên máy tính bảng (S Pen hoặc ngón tay), điện thoại và máy tính.
 Không cần build, không có thư viện npm. Chạy offline sau lần mở đầu.
 
+## 0.3.0: Cú Sensei dẫn bé học
+
+- **Lần đầu vào, gặp Cú Sensei** (`js/game/onboard.js`): Cú chào và giải thích hiragana/katakana, hỏi tuổi, mục tiêu (Làm quen hiragana, Đọc và viết hiragana, Cả hiragana và katakana), bé đã biết chữ nào chưa (đố nhanh 10 câu, dừng khi sai 3 câu liền), nhịp học (5/10/15 phút, 3/5/7 ngày một tuần), rồi nói mất khoảng bao nhiêu tuần và mở buổi học đầu tiên. Bé đã học ở bản cũ cũng gặp Cú một lần, tiến độ giữ nguyên.
+- **Lộ trình trạm** (`js/core/path.js`): mỗi hàng chữ là một trạm, có Trạm ôn sau mỗi 2 hàng hiragana/katakana và cuối mỗi bảng (đố 8 câu, đúng 6 là qua). Trạm sau mở khi mọi chữ của trạm trước tự viết được 2 sao (mục tiêu Làm quen: tô 2 sao).
+- **Trang chính mới**: Cú nói hôm nay học gì và nhắc lại buổi trước, nút lớn "Học tiếp", mục tiêu và các ngày học trong tuần, con đường trạm. Bảng 142 chữ chuyển sang nút "Bảng chữ" để tập tự do.
+- **Buổi học do Cú dẫn** (`js/game/session.js`): ôn chữ đến hạn → viết lại chữ chưa đạt → 1–3 chữ mới (theo nhịp học, ít hơn khi bé đang sai nhiều) → đố chữ 6 câu → màn tổng kết (sao, huy hiệu khi qua trạm, "lần sau mình học…").
+- **Cú nói thành tiếng** (`js/game/cu.js`): câu tiếng Việt đọc bằng giọng Việt, chữ Nhật trong câu đọc bằng giọng Nhật; nút 🔊 tắt tiếng Cú. Máy không có giọng Việt thì Cú chỉ hiện chữ.
+- **Không bắt bé chờ AI**: lời chào và câu trả lời "Hỏi Cú" hiện ngay bằng lời có sẵn; câu của AI (qua Nhà Học Nhí hoặc `AI.endpoint`) tới sau thì thay lời chào hoặc nối thêm "Cú nói thêm". AI nhận `Path.brief`: mục tiêu, trạm, chữ hôm nay, buổi trước, chữ yếu; không có tên bé.
+
 ## 0.2.1
 
 - Chạy được bên trong Nhà Học Nhí: nhận bé từ hub (`?hub=1&child=`), gắn hồ sơ theo bé (hồ sơ cũ trùng tên được giữ), gửi bản tóm tắt tiến độ sau mỗi bài viết và bài đố, dừng khi hết giờ. Mở riêng thì vẫn như cũ.
@@ -28,7 +37,7 @@ Không cần build, không có thư viện npm. Chạy offline sau lần mở đ
 ## Chạy thử và kiểm thử
 ```
 npm start          # http://localhost:8080
-npm test           # 26 kiểm thử lõi + 12 kiểm thử trong Chrome/Edge thật (ảnh chụp ở tests/e2e/out/)
+npm test           # 35 kiểm thử lõi + 16 kiểm thử trong Chrome/Edge thật (ảnh chụp ở tests/e2e/out/)
 node tools/stamp.mjs   # chạy sau MỖI lần sửa file trong app/ (cập nhật danh sách offline và mã build)
 ```
 

@@ -28,7 +28,17 @@
   </div>
 </section>
 
-<!-- home: the assistant and the 46 letters -->
+<!-- first visit: Cú Sensei says hello, asks the age, the goal, what the child knows already, and the pace -->
+<section id="onboard" class="screen">
+  <div class="ob-box">
+    <div class="ob-head"><div class="ob-owl" aria-hidden="true">🦉</div><p id="obSay" class="ob-say" aria-live="polite"></p></div>
+    <button id="obReplay" class="btn small">🔊 Nghe lại</button>
+    <div id="obBody" class="ob-body"></div>
+    <div id="obDots" class="ob-dots"></div>
+  </div>
+</section>
+
+<!-- home: Cú Sensei, "Học tiếp", the goal and the path of stations -->
 <section id="home" class="screen">
   <header class="top">
     <button id="meBtn" class="me"><span id="meAv"></span><span id="meName"></span></button>
@@ -38,28 +48,55 @@
   <div class="coach-card" id="coachCard">
     <div class="owl" aria-hidden="true">🦉</div>
     <div class="coach-body">
-      <div class="coach-name">Cú Sensei</div>
+      <div class="coach-name">Cú Sensei <span id="coachAiTag" class="ai-tag" hidden>AI</span><button id="cuMute" class="icon-btn" aria-label="Tắt hoặc bật tiếng Cú Sensei">🔊</button></div>
       <p id="coachMsg"></p>
       <div id="planList" class="plan-list"></div>
-      <div class="row"><button id="planGo" class="btn primary">Học theo gợi ý</button><button id="quizGo" class="btn">🎧 Đố chữ</button><button id="coachAsk" class="btn" hidden>Hỏi Cú Sensei</button></div>
-      <p id="coachAi" class="small muted"></p>
+      <button id="goBtn" class="btn primary go"><span class="go-t">▶ Học tiếp</span><span id="goSub" class="go-sub"></span></button>
+      <div class="row coach-more"><button id="quizGo" class="btn">🎧 Đố chữ</button><button id="charsBtn" class="btn">🔤 Bảng chữ</button><button id="coachAsk" class="btn" hidden>💬 Hỏi Cú</button></div>
+      <p id="coachAi" class="coach-ai" aria-live="polite"></p>
     </div>
   </div>
+  <div class="goal-bar">
+    <div class="goal-t"><span id="goalText"></span><span id="goalProg" class="small muted"></span></div>
+    <div id="weekDots" class="week" aria-label="Các ngày học trong tuần"></div>
+    <button id="goalEdit" class="btn small">Đổi mục tiêu</button>
+  </div>
+  <div id="pathBox" class="path"></div>
+  <footer class="foot small muted">Dữ liệu nét chữ: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · <span id="installNote"></span> <button id="installBtn" class="btn small" hidden>Cài ứng dụng</button></footer>
+</section>
+
+<!-- every letter, by set and row, for free practice -->
+<section id="chars" class="screen">
+  <header class="top">
+    <button id="charsBack" class="btn small">← Lộ trình</button>
+    <div class="plan-step">Bảng chữ · tập tự do</div>
+  </header>
   <nav id="setTabs" class="set-tabs"></nav>
   <nav id="rowTabs" class="row-tabs"></nav>
   <div id="grid" class="grid"></div>
-  <footer class="foot small muted">Dữ liệu nét chữ: <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0) · <span id="installNote"></span> <button id="installBtn" class="btn small" hidden>Cài ứng dụng</button></footer>
+</section>
+
+<!-- end of a session: stars, letters, a sticker for a station, and what comes next time -->
+<section id="summary" class="screen">
+  <div class="ob-box">
+    <div class="ob-head"><div class="ob-owl" aria-hidden="true">🦉</div><p id="sumSay" class="ob-say" aria-live="polite"></p></div>
+    <div id="sumStars" class="stars"></div>
+    <div id="sumLetters" class="sum-letters"></div>
+    <p id="sumBadge" class="sum-badge" hidden></p>
+    <div class="row ob-actions"><button id="sumMore" class="btn">Học thêm một buổi</button><button id="sumHome" class="btn primary">Về lộ trình</button></div>
+  </div>
 </section>
 
 <!-- practice one letter: watch, trace, write alone -->
 <section id="learn" class="screen">
   <header class="top">
-    <button id="backBtn" class="btn small">← Bảng chữ</button>
+    <button id="backBtn" class="btn small">← Về</button>
     <div id="planStep" class="plan-step"></div>
     <div class="top-btns"><button id="prevBtn" class="btn small" aria-label="Chữ trước">‹</button><button id="nextBtn" class="btn small" aria-label="Chữ sau">›</button></div>
   </header>
   <div class="learn">
     <div class="info">
+      <div id="cuLine" class="cu-line"><span class="cu-owl" aria-hidden="true">🦉</span><span id="cuText" aria-live="polite"></span></div>
       <div class="big-ch" id="bigCh"></div>
       <div class="romaji" id="romaji"></div>
       <button class="word" id="wordBtn"><span id="wordIcon"></span><span id="wordKana"></span><span id="wordVi" class="muted"></span></button>
@@ -93,7 +130,7 @@
 <!-- quiz: hear or see a letter, pick the answer -->
 <section id="quiz" class="screen">
   <header class="top">
-    <button id="quizBack" class="btn small">← Bảng chữ</button>
+    <button id="quizBack" class="btn small">← Về</button>
     <div id="quizStep" class="plan-step"></div>
     <div id="quizDots" class="quiz-dots"></div>
   </header>
@@ -143,15 +180,19 @@
 <script src="js/core/progress.js"></script>
 <script src="js/core/coach.js"></script>
 <script src="js/core/quiz.js"></script>
+<script src="js/core/path.js"></script>
 <script src="js/game/helpers.js"></script>
 <script src="js/game/storage.js"></script>
 <script src="js/game/voice.js"></script>
+<script src="js/game/cu.js"></script>
 <script src="js/game/pad.js"></script>
 <script src="js/game/assistant.js"></script>
 <script src="js/game/screens.js"></script>
 <script src="js/game/learn.js"></script>
 <script src="js/game/quiz.js"></script>
 <script src="js/game/report.js"></script>
+<script src="js/game/session.js"></script>
+<script src="js/game/onboard.js"></script>
 <script src="js/game/bridge.js"></script>
 <script src="js/game/pwa.js"></script>
 <script src="js/game/start.js"></script>

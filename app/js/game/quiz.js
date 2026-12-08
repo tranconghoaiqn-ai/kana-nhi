@@ -1,11 +1,12 @@
 "use strict";
 /* The quiz screen: 8 questions, hear or see a letter and tap the answer. Every answer goes into the profile,
-   so Cú Sensei knows which letters a child mixes up (for example シ and ツ). */
+   so Cú Sensei knows which letters a child mixes up (for example シ and ツ).
+   In a session, start(set, { chars, n, onFinish }) asks only about those letters and hands the result back instead of showing its own end screen. */
 const QuizScreen = (() => {
   const ASK = { listen: "Nghe và chọn đúng chữ", read: "Chữ này đọc là gì?", twin: "Cẩn thận chữ giống nhau! Nghe và chọn đúng chữ" };
-  let qs = [], i = 0, right = 0, setId = "hira", t0 = 0, busy = false;
-  function start(id) {
-    setId = id; qs = Quiz.make(me(), id); i = 0; right = 0; $("quizDone").hidden = true; show("quiz"); ask();
+  let qs = [], i = 0, right = 0, setId = "hira", t0 = 0, busy = false, opts = {};
+  function start(id, o = {}) {
+    setId = id; opts = o || {}; qs = Quiz.make(me(), id, opts.n || 8, Math.random, opts.chars); i = 0; right = 0; $("quizDone").hidden = true; show("quiz"); ask();
   }
   function dots() {
     const box = $("quizDots"); box.textContent = "";
@@ -13,7 +14,7 @@ const QuizScreen = (() => {
   }
   function ask() {
     const q = qs[i], k = KANA.get(q.ch); busy = false; t0 = Date.now();
-    $("quizStep").textContent = KANA.set(setId).name + " · câu " + (i + 1) + "/" + qs.length;
+    $("quizStep").textContent = (opts.review ? "Trạm ôn" : KANA.set(setId).name) + " · câu " + (i + 1) + "/" + qs.length;
     $("quizAsk").textContent = ASK[q.kind]; $("quizFb").textContent = ""; $("quizFb").className = "feedback";
     const pr = $("quizPrompt"); pr.className = "quiz-prompt " + q.kind;
     pr.textContent = q.kind === "read" ? q.ch : "🔊";
@@ -44,13 +45,14 @@ const QuizScreen = (() => {
     i++;
     if (i < qs.length) return ask();
     dots();
+    Bridge.emit("quiz-done", { set: setId, right, total: qs.length, missed: qs.filter(q => !q.res).map(q => q.ch) });
+    if (opts.onFinish) { const f = opts.onFinish; opts = {}; return setTimeout(() => f({ right, total: qs.length, missed: qs.filter(q => !q.res).map(q => q.ch) }), 500); }
     const st = Quiz.stars(right, qs.length);
     $("quizStars").textContent = starStr(st);
     $("quizMsg").textContent = "Con đúng " + right + "/" + qs.length + " câu. " + (st === 3 ? "Xuất sắc!" : st === 2 ? "Giỏi lắm, đố thêm một lượt nhé!" : "Cú Sensei sẽ cho con ôn lại những chữ còn nhầm.");
     $("quizDone").hidden = false;
-    Bridge.emit("quiz-done", { set: setId, right, total: qs.length, missed: qs.filter(q => !q.res).map(q => q.ch) });
   }
   $("quizAgain").onclick = () => start(setId);
-  $("quizHome").onclick = $("quizBack").onclick = () => openHome();
+  $("quizHome").onclick = $("quizBack").onclick = () => { opts = {}; openHome(); };
   return { start, answer, get q() { return qs[i]; }, get index() { return i; }, get right() { return right; } };
 })();

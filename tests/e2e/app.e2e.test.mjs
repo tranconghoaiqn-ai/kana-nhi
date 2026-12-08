@@ -49,21 +49,39 @@ before(async () => {
 });
 after(async () => { if (br) await br.close(); if (srv) srv.close(); });
 
-test("first visit asks who is learning; adding a child opens the home screen with the assistant and 46 letters", { skip }, async () => {
+test("first visit asks who is learning; a new child meets Cú Sensei, picks age, goal and pace, and the first session opens on あ", { skip }, async () => {
   assert.equal(await page.eval("on('who')"), true);
   await snap("1-who");
   await page.eval(`$("nameInput").value = "Bin"; $("addForm").requestSubmit(); 1`);
-  await until("on('home')");
-  assert.equal(await page.eval("document.querySelectorAll('#grid .card').length"), 46);
-  assert.match(await page.eval("$('coachMsg').textContent"), /Bin.*Cú Sensei/);
-  assert.equal(await page.eval("document.querySelectorAll('#planList .plan-chip').length"), 5);
+  await until("on('onboard') && Onboard.step === 'hello'");
+  assert.match(await page.eval("$('obSay').textContent"), /Chào Bin.*Cú Sensei/);
+  await snap("1b-onboard-hello");
+  const tap = sel => page.eval(`(document.querySelector(${JSON.stringify(sel)}) || null).click(), 1`);
+  await tap("#obBody .ob-choice"); await until("Onboard.step === 'age'");
+  await page.eval(`[...document.querySelectorAll('#obBody .ob-choice')][1].click(); 1`);
+  await until("Onboard.step === 'goal'");
+  assert.equal(await page.eval("document.querySelector('#obBody .ob-choice.rec').dataset.goal"), "hira", "6–7 years: Cú suggests hiragana");
+  await snap("1c-onboard-goal");
+  await tap('#obBody [data-goal="hira"]'); await until("Onboard.step === 'known'");
+  await page.eval(`document.querySelector('#obBody .ob-choice').click(); 1`);
+  await until("Onboard.step === 'pace'");
+  await page.eval(`[...document.querySelectorAll('#obBody .ob-choice')].at(-1).click(); 1`);
+  await until("Onboard.step === 'promise'");
+  assert.match(await page.eval("$('obSay').textContent"), /10 phút mỗi ngày, 5 ngày một tuần, khoảng \d+ tuần/);
+  await snap("1d-onboard-promise");
+  await tap("#obStart");
+  await until("on('learn') && Learn.ch === 'あ' && Learn.step === 'watch'");
+  assert.deepEqual(await page.eval("({ goal: me().goal, age: me().age, pace: me().pace, on: me().onboarded })"), { goal: "hira", age: 6, pace: { min: 10, days: 5 }, on: true });
+  assert.match(await page.eval("$('cuText').textContent"), /Chữ mới! Chữ あ đọc là a/);
+  assert.match(await page.eval("$('planStep').textContent"), /Buổi học · chữ 1\/2/);
   assert.deepEqual(errors, []);
-  await snap("2-home");
 });
 
-test("the plan opens あ on 'watch': the strokes animate, then tracing starts", { skip }, async () => {
-  await page.eval(`$("planGo").click(); 1`);
-  await until("on('learn') && Learn.ch === 'あ' && Learn.step === 'watch'");
+test("Cú's lines mix the Vietnamese and Japanese voices", { skip }, async () => {
+  assert.deepEqual(await page.eval("Cu.parts('Chữ あ đọc là a, như trong あめ.').map(x => x.lang)"), ["vi", "ja", "vi", "ja", "vi"]);
+});
+
+test("the session opens あ on 'watch': the strokes animate, then tracing starts", { skip }, async () => {
   await sleep(700); await snap("3-watch");
   await page.eval(`$("stepGo").click(); 1`);
   await until("Learn.step === 'trace'");
@@ -131,7 +149,10 @@ test("the report shows progress and the assistant's notes; the host bridge retur
   await snap("8-report");
   await page.eval(`$("reportBack").click(); 1`);
   await until("on('home')");
-  assert.equal(await page.eval("document.querySelector('#grid .card[data-ch=\"あ\"]').classList.contains('lv-known')"), true);
+  assert.match(await page.eval("document.querySelector('#pathBox [data-st=\"hira:a\"]').textContent"), /1\/5/);
+  assert.equal(await page.eval("document.querySelector('#pathBox [data-st=\"hira:a\"]').classList.contains('current')"), true);
+  assert.equal(await page.eval("document.querySelector('#pathBox [data-st=\"hira:ka\"]').classList.contains('locked')"), true);
+  await snap("2-home");
 });
 
 test("offline: the service worker caches every file and the app reloads without a network", { skip }, async () => {
@@ -145,13 +166,16 @@ test("offline: the service worker caches every file and the app reloads without 
   await page.send("Network.emulateNetworkConditions", { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 });
 
-test("katakana: the set tab shows 46 katakana, and ツ is written stroke by stroke with the pen", { skip }, async () => {
+test("the letter board: 46 hiragana, then the katakana tab shows 46 katakana, and ツ is written stroke by stroke with the pen", { skip }, async () => {
+  await page.eval(`openHome(); $("charsBtn").click(); 1`);
+  await until("on('chars')");
+  assert.equal(await page.eval("document.querySelectorAll('#grid .card').length"), 46);
+  assert.equal(await page.eval("document.querySelector('#grid .card[data-ch=\"あ\"]').classList.contains('lv-known')"), true);
   await page.eval(`document.querySelector('#setTabs [data-set="kata"]').click(); 1`);
   assert.equal(await page.eval("document.querySelectorAll('#grid .card').length"), 46);
   assert.equal(await page.eval("document.querySelector('#grid .card').dataset.ch"), "ア");
   assert.equal(await page.eval("me().focus"), "kata");
-  assert.match(await page.eval("$('planList').textContent"), /ア/);
-  await snap("11-katakana-home");
+  await snap("11-katakana-board");
   await page.eval(`document.querySelector('#grid .card[data-ch="ツ"]').click(); 1`);
   await until("on('learn') && Learn.ch === 'ツ'");
   await page.eval(`Learn.open("free"); 1`);
@@ -197,6 +221,85 @@ test("quiz: 8 questions, every answer goes into the profile; a host app can star
   assert.deepEqual(await page.eval("Bridge.answer('quiz', { set: 'hira' })"), { quiz: "hira" });
   await until("on('quiz') && KANA.get(QuizScreen.q.ch).set === 'hira'");
   await page.eval(`openHome(); 1`);
+});
+
+test("a whole session: two letters, the summary, Cú picks up next time, and the next session ends with a quiz", { skip }, async () => {
+  await page.size(1280, 800, false);
+  await page.eval(`(() => { const p = Progress.newProfile("Na", "🐼"); Object.assign(p, { onboarded: true, goal: "hira", age: 8, pace: { min: 10, days: 5 } });
+    DATA.profiles.push(p); DATA.cur = p.id; save(); openHome(); return 1; })()`);
+  await until("on('home')");
+  assert.match(await page.eval("$('coachMsg').textContent"), /Na.*bắt đầu あ行.*あ và い/);
+  assert.match(await page.eval("$('goSub').textContent"), /Trạm あ行 · buổi 1/);
+  const writeLetter = async () => { await page.eval(`Learn.open("free"); 1`); await writeAll(await page.eval("STROKES[Learn.ch].d.length")); await until("!$('done').hidden"); await page.eval(`$("doneNext").click(); 1`); };
+  await page.eval(`$("goBtn").click(); 1`);
+  await until("on('learn') && Learn.ch === 'あ'");
+  await writeLetter(); await until("Learn.ch === 'い'"); await writeLetter();
+  await until("on('summary')");
+  assert.equal(await page.eval("document.querySelectorAll('#sumLetters .sum-ch').length"), 2);
+  assert.match(await page.eval("$('sumSay').textContent"), /Lần sau mình học chữ mới う và え/);
+  await snap("17-summary");
+  await page.eval(`$("sumHome").click(); 1`);
+  await until("on('home')");
+  assert.match(await page.eval("$('coachMsg').textContent"), /Lúc nãy con đã học あ và い/);
+  assert.match(await page.eval("$('goSub').textContent"), /buổi 2/);
+  await page.eval(`$("goBtn").click(); 1`);
+  await until("on('learn') && Learn.ch === 'う'");
+  await writeLetter(); await until("Learn.ch === 'え'"); await writeLetter();
+  await until("on('quiz') && QuizScreen.q");
+  assert.match(await page.eval("$('quizStep').textContent"), /câu 1\/6/);
+  for (let n = 0; n < 6; n++) {
+    await until("on('quiz') && QuizScreen.index === " + n);
+    assert.ok(await page.eval("['あ','い','う','え'].includes(QuizScreen.q.ch)"));
+    await page.eval(`(() => { const q = QuizScreen.q; [...document.querySelectorAll('#quizOpts .qopt')].find(o => o.dataset.v === q.answer).click(); return 1; })()`);
+    await sleep(950);
+  }
+  await until("on('summary')");
+  assert.match(await page.eval("$('sumLetters').textContent"), /đúng 6\/6/);
+  assert.equal(await page.eval("me().path.log.length"), 2);
+  await snap("18-summary-quiz");
+});
+
+test("a review station is a quiz of 8: 7 right passes it, the badge shows and the path moves on", { skip }, async () => {
+  await page.eval(`(() => { const p = me(); for (const ch of ["お","か","き","く","け","こ"]) { Progress.record(p, { ch, mode: "trace", stars: 3 }); Progress.record(p, { ch, mode: "free", stars: 3 }); } save(); openHome(); return 1; })()`);
+  await until("on('home')");
+  assert.match(await page.eval("$('goSub').textContent"), /Trạm ôn/);
+  await snap("19-home-review");
+  await page.eval(`$("goBtn").click(); 1`);
+  await until("on('quiz') && QuizScreen.q");
+  for (let n = 0; n < 8; n++) {
+    await until("on('quiz') && QuizScreen.index === " + n);
+    await page.eval(`(() => { const q = QuizScreen.q, opts = [...document.querySelectorAll('#quizOpts .qopt')];
+      (${n} === 0 ? opts.find(o => o.dataset.v !== q.answer) : opts.find(o => o.dataset.v === q.answer)).click(); return 1; })()`);
+    await sleep(n === 0 ? 1900 : 950);
+  }
+  await until("on('summary')");
+  assert.match(await page.eval("$('sumBadge').textContent"), /Con đã qua Trạm ôn/);
+  assert.equal(await page.eval("Path.current(me()).id"), "hira:sa");
+  await page.eval(`$("sumHome").click(); 1`);
+  await until("on('home')");
+  assert.equal(await page.eval("document.querySelector('#pathBox [data-st=\"rv:hira:ka\"]').classList.contains('done')"), true);
+  assert.equal(await page.eval("document.querySelector('#pathBox [data-st=\"hira:sa\"]').classList.contains('current')"), true);
+});
+
+test("Cú never makes the child wait for the AI: the built-in answer shows at once, the AI's follows", { skip }, async () => {
+  await page.eval(`(() => { AI.endpoint = "/fake-ai"; window.__realFetch = window.fetch;
+    window.fetch = (u, o) => u === "/fake-ai" ? new Promise(r => setTimeout(() => { const q = JSON.parse(o.body); window.__aiCtx = q.context;
+      r(new Response(JSON.stringify({ reply: q.question.startsWith("Chào") ? "AI chào Na!" : "AI: con luyện chữ さ nhé." }), { headers: { "content-type": "application/json" } })); }, 1500)) : window.__realFetch(u, o);
+    openHome(); return 1; })()`);
+  await until("on('home')");
+  assert.doesNotMatch(await page.eval("$('coachMsg').textContent"), /AI chào/, "built-in greeting first");
+  await until("$('coachMsg').textContent === 'AI chào Na!' && !$('coachAiTag').hidden", 5000);
+  const ctx = await page.eval("window.__aiCtx");
+  assert.equal(ctx.station, "さ行"); assert.ok(!JSON.stringify(ctx).includes("Na"), "no name to the AI");
+  const t0 = Date.now();
+  await page.eval(`$("coachAsk").click(); 1`);
+  const first = await page.eval("$('coachAi').textContent");
+  assert.ok(Date.now() - t0 < 500);
+  assert.match(first, /Hôm nay con luyện さ/); assert.match(first, /đang nghĩ thêm/);
+  await until("$('coachAi').textContent.includes('Cú nói thêm: AI: con luyện chữ さ nhé.')", 5000);
+  assert.doesNotMatch(await page.eval("$('coachAi').textContent"), /đang nghĩ thêm/);
+  await snap("20-home-ai");
+  await page.eval(`(() => { AI.endpoint = ""; window.fetch = window.__realFetch; return 1; })()`);
 });
 
 test("layouts: phone portrait stacks letter and pad, Tab S9 Ultra landscape puts them side by side with a big pad", { skip }, async () => {

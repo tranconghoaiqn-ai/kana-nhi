@@ -1,5 +1,6 @@
 "use strict";
-/* Who is learning, and the home screen: the four sets of letters (hiragana, katakana, each with dakuten), by row. */
+/* Who is learning; the home screen (Cú Sensei, the goal, the path of stations); the letter board for free practice
+   (the four sets: hiragana, katakana, each with dakuten, by row). */
 const AVATARS = ["🐰", "🐱", "🐻", "🐼", "🦊", "🐸", "🐧", "🐨", "🦁", "🐯"];
 const LEVEL_VI = { new: "Mới", heard: "Đã nghe", learning: "Đang học", known: "Đã thuộc", mastered: "Rất giỏi" };
 let rowFilter = "all", pickedAv = AVATARS[0];
@@ -28,14 +29,52 @@ $("addForm").onsubmit = e => {
 };
 $("addCancel").onclick = () => { $("addForm").hidden = true; if (!DATA.profiles.length) $("addForm").hidden = false; };
 
+/* home: Cú Sensei and today's session, the goal and the week, the path of stations. A child who has not met Cú yet meets Cú first. */
 function openHome() {
   const p = me(); if (!p) return openWho();
+  if (!p.onboarded) return Onboard.open(p);
   $("meAv").textContent = p.av; $("meName").textContent = p.name;
   const stars = Object.values(p.chars).reduce((s, c) => s + (c.freeBest || 0), 0);
   $("meStars").textContent = "⭐ " + stars; $("meStreak").textContent = "🔥 " + Progress.streak(p);
-  Assistant.render(); renderTabs(); renderGrid();
+  $("cuMute").textContent = DATA.cuMute ? "🔇" : "🔊";
+  Assistant.render(); renderGoal(); renderPath();
   show("home");
 }
+function renderGoal() {
+  const p = me(), g = Path.GOALS[Path.goalOf(p)], pace = Path.paceOf(p), pr = Path.progress(p), w = Path.week(p);
+  $("goalText").textContent = "🎯 " + g.name + " · " + pace.min + " phút/ngày";
+  $("goalProg").textContent = pr.charsDone + "/" + pr.chars + " chữ · " + pr.done + "/" + pr.stations + " trạm";
+  const box = $("weekDots"); box.textContent = "";
+  const names = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+  w.days.forEach((d, i) => box.append(el("span", "wd" + (d.done ? " ok" : d.future ? " fut" : ""), names[i])));
+  box.append(el("span", "small muted wk-n", w.done + "/" + w.target + " ngày"));
+}
+function renderPath() {
+  const p = me(), box = $("pathBox"), all = Path.stations(Path.goalOf(p)); box.textContent = "";
+  let n = 0;
+  for (const setId of Path.GOALS[Path.goalOf(p)].sets) {
+    n++;
+    const sts = all.filter(st => st.set === setId), set = KANA.set(setId), done = set.chars.filter(k => Path.charDone(p, k.ch)).length;
+    const leg = el("div", "leg"); leg.append(el("h3", "leg-h", "Chặng " + n + " · " + set.name + " (" + done + "/" + set.chars.length + ")"));
+    const row = el("div", "stations");
+    for (const st of sts) {
+      const state = Path.state(p, st), b = el("button", "stn " + st.kind + " " + state); b.dataset.st = st.id;
+      b.append(el("span", "stn-m", state === "locked" ? "🔒" : state === "done" ? "✓" : st.mark), el("span", "stn-n", st.kind === "review" ? st.name : st.name));
+      if (st.kind === "learn" && state !== "locked") b.append(el("span", "stn-c", st.chars.filter(ch => Path.charDone(p, ch)).length + "/" + st.chars.length));
+      if (state === "current") b.append(el("span", "stn-now", "Đang học"));
+      b.onclick = () => {
+        if (state === "current") return Session.start();
+        if (state === "locked") return toast("Con học xong trạm trước rồi mới mở trạm này nhé! 🔒");
+        if (st.kind === "review") return QuizScreen.start(st.set, { chars: st.chars, n: 8 });
+        Learn.start(st.chars, 0, false, { traceOnly: !Path.GOALS[Path.goalOf(p)].write });
+      };
+      row.append(b);
+    }
+    leg.append(row); box.append(leg);
+  }
+}
+/* every letter by set and row, for free practice */
+function openChars() { rowFilter = "all"; renderTabs(); renderGrid(); show("chars"); }
 const curSet = () => KANA.set(Coach.focus(me()));
 function renderTabs() {
   const sb = $("setTabs"); sb.textContent = "";
@@ -43,7 +82,7 @@ function renderTabs() {
     const c = Progress.counts(me(), st.chars.map(k => k.ch));
     const b = el("button", "set-tab" + (st.id === curSet().id ? " on" : "")); b.dataset.set = st.id;
     b.append(el("span", "st-mark", st.mark), el("span", "st-name", st.name), el("span", "st-n", (c.known + c.mastered) + "/" + st.chars.length));
-    b.onclick = () => { me().focus = st.id; rowFilter = "all"; save(); Assistant.render(); renderTabs(); renderGrid(); };
+    b.onclick = () => { me().focus = st.id; rowFilter = "all"; save(); renderTabs(); renderGrid(); };
     sb.append(b);
   }
   const box = $("rowTabs"); box.textContent = "";
@@ -63,3 +102,8 @@ function renderGrid() {
 }
 $("meBtn").onclick = () => openWho();
 $("reportBtn").onclick = () => Report.open();
+$("charsBtn").onclick = () => openChars();
+$("charsBack").onclick = () => openHome();
+$("goBtn").onclick = () => Session.start();
+$("goalEdit").onclick = () => Onboard.open(me(), { only: "goal" });
+$("cuMute").onclick = () => { $("cuMute").textContent = Cu.toggleMute() ? "🔇" : "🔊"; };

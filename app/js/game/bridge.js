@@ -19,7 +19,7 @@ const Bridge = (() => {
   const params = new URLSearchParams(location.search);
   const embedded = params.get("embed") === "1" && window.parent !== window;
   const hub = embedded && params.get("hub") === "1", quiet = hub && params.get("quiet") === "1", childParam = hub && !quiet ? params.get("child") : null;
-  if (quiet) Voice.say = () => {};
+  if (quiet) Voice.say = Voice.seq = () => {};
   if (childParam) document.documentElement.classList.add("in-hub");
   function post(msg) { try { window.parent.postMessage(msg, "*"); } catch (e) {} }
   function emit(type, data) {
@@ -31,9 +31,11 @@ const Bridge = (() => {
   }
   /* the shared summary every game in Nhà Học Nhí sends */
   function summaryOf(p, now = Date.now()) {
-    const all = KANA.LIST.map(k => k.ch), c = Progress.counts(p, all), done = c.known + c.mastered, plan = Coach.plan(p, now);
+    const all = KANA.LIST.map(k => k.ch), c = Progress.counts(p, all), done = c.known + c.mastered, s = Path.session(p, now), st = s.station;
+    const next = st ? (st.kind === "review" ? st.name : "Trạm " + st.name) + (s.fresh.length ? ": chữ mới " + s.fresh.join(" ") : s.letters.length ? ": tập " + s.letters.slice(0, 3).join(" ") : "") : "";
     return { childId: p.childId, name: p.name, minutesToday: Progress.minutes(p, now), minutesWeek: Progress.minutes(p, now, 7), streak: Progress.streak(p, now), done, total: all.length,
-      label: "Thuộc " + done + "/" + all.length + " chữ", next: plan.length ? "Tập chữ " + plan.slice(0, 3).map(x => x.ch).join(" ") : "", weak: Coach.report(p, now).weak.map(w => w.ch) };
+      label: "Thuộc " + done + "/" + all.length + " chữ", next, weak: Coach.report(p, now).weak.map(w => w.ch),
+      goal: p.onboarded ? Path.GOALS[Path.goalOf(p)].name : "" };
   }
   const norm = s => String(s || "").replace(/\s+/g, " ").trim().toLocaleLowerCase("vi");
   /* the profile for a hub child: already linked, or an old one with the same name, or a new one */
@@ -44,6 +46,7 @@ const Bridge = (() => {
     p.childId = c.id.slice(0, 40);
     if (c.name) p.name = String(c.name).trim().slice(0, 20) || p.name;
     if (c.av) p.av = String(c.av).slice(0, 8);
+    if (c.age && !p.age) { const a = Math.round(+c.age); if (a >= 3 && a <= 15) p.age = a; }
     const changed = DATA.cur !== p.id; DATA.cur = p.id; save();
     if (changed || on("who") || !document.querySelector(".screen.on")) openHome();
     return p;
