@@ -56,10 +56,21 @@ const Session = (() => {
     const pace = Path.paceOf(p);
     $("sumMore").hidden = Progress.minutes(p) >= pace.min || !(next.letters.length || next.quiz);
     show("summary"); Cu.say(say);
+    closeAi();
     Bridge.emit("session-done", { station: cur.st && cur.st.id, letters, stars, quiz: cur.quiz, passed: !!passed });
     cur = null;
   }
+  /* with AI on, Cú adds one line of its own to the summary a few seconds later; the built-in words are already there */
+  let closing = 0;
+  async function closeAi() {
+    const out = $("sumAi"), token = ++closing; out.hidden = true; out.textContent = "";
+    if (!Assistant.aiOn()) return;
+    try {
+      const t = await Assistant.ask("Bé vừa học xong một buổi (lastSession). Nói 1 câu khen thật cụ thể theo kết quả, rồi 1 câu hẹn lần sau theo today. Tối đa 2 câu.", 20000, { asked: "session-end", builtIn: $("sumSay").textContent });
+      if (t && token === closing && on("summary")) { out.textContent = "Cú nói thêm: " + t; out.hidden = false; Cu.say(t, { queue: true }); }
+    } catch (e) { /* offline: the built-in words stay */ }
+  }
   $("sumHome").onclick = () => { Voice.stop(); openHome(); };
   $("sumMore").onclick = () => start();
-  return { start, finish, get cur() { return cur; } };
+  return { start, finish, closeAi, get cur() { return cur; } };
 })();

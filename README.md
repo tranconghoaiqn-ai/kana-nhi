@@ -3,6 +3,11 @@
 Web app cài được (PWA) để bé tập viết hiragana và katakana từng nét trên máy tính bảng (S Pen hoặc ngón tay), điện thoại và máy tính.
 Không cần build, không có thư viện npm. Chạy offline sau lần mở đầu.
 
+## 0.5.0: Cú khép buổi học bằng AI
+
+- Cuối mỗi buổi, màn tổng kết hiện lời Cú có sẵn ngay; nếu có AI (trong Nhà Học Nhí hoặc AI.endpoint), vài giây sau Cú nói thêm một câu khen cụ thể và hẹn lần sau. Không có mạng thì giữ nguyên lời có sẵn.
+- Với 0.4.0 và hàm cu-sensei mới (chế độ Kana), kế hoạch nâng cấp "giáo viên AI" đã đủ: mở buổi (lời chào AI), trong buổi (Hỏi Cú), khép buổi (lời AI), nhận xét tuần cho bố mẹ.
+
 ## 0.4.1: cùng bộ giao diện với Nhà Học Nhí
 
 - Nạp `app/css/ui-kit.css` (bản sao y hệt của Nhà Học Nhí: token màu, cỡ chữ, khoảng cách, bo góc, nút, thông báo, chuyển động) trước `app.css`. Sửa token thì sửa cả hai repo.

@@ -391,6 +391,15 @@ test("Cú never makes the child wait for the AI: the built-in answer shows at on
   await until("$('coachAi').textContent.includes('Cú nói thêm: AI: con luyện chữ さ nhé.')", 5000);
   assert.doesNotMatch(await page.eval("$('coachAi').textContent"), /đang nghĩ thêm/);
   await snap("20-home-ai");
+  /* the end of a session: the summary shows at once, Cú's AI line follows */
+  await page.eval(`(() => { window.__sc = Path.session(me()); return 1; })()`);
+  await page.eval(`(() => { const f = window.fetch; window.fetch = (u, o) => u === "/fake-ai" && JSON.parse(o.body).context.asked === "session-end"
+      ? new Promise(r => setTimeout(() => r(new Response(JSON.stringify({ reply: "Con viết さ đẹp lắm!" }), { headers: { "content-type": "application/json" } })), 800)) : f(u, o); return 1; })()`);
+  await page.eval(`(() => { Path.recordSession(me(), { st: "hira:sa", letters: ["さ"], stars: [3] }); $("sumSay").textContent = "x"; show("summary"); return 1; })()`);
+  await page.eval(`(() => { Session.closeAi(); return 1; })()`);
+  assert.equal(await page.eval("$('sumAi').hidden"), true);
+  await until("$('sumAi').textContent === 'Cú nói thêm: Con viết さ đẹp lắm!' && !$('sumAi').hidden", 4000);
+  await page.eval(`openHome(); 1`);
   await page.eval(`(() => { AI.endpoint = ""; window.fetch = window.__realFetch; return 1; })()`);
 });
 

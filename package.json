@@ -1,6 +1,6 @@
 {
   "name": "kana-nhi",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "description": "Kana Nhí: bé tập viết 46 chữ hiragana từng nét (PWA), có Cú Sensei theo dõi hồ sơ và gợi ý bài học.",
   "scripts": {
